@@ -71,6 +71,12 @@
   th{background:#f0f2f2;font-weight:700}
   td.tag{color:var(--green);font-weight:700}
 
+  .tools{display:flex;gap:10px;flex-wrap:wrap;padding:0 0 12px}
+  .tools button{font:inherit;font-size:13px;padding:7px 16px;border-radius:20px;cursor:pointer;color:var(--ink)}
+  #dlXlsx{background:var(--yellow);border:1px solid var(--yellow-b)}
+  #dlXlsx:hover{background:var(--yellow-h)}
+  #dlCsv{background:#fff;border:1px solid #d5d9d9}
+  #dlCsv:hover{background:#f7fafa}
   footer{max-width:900px;margin:0 auto;padding:0 14px 30px;color:var(--muted);font-size:12px}
 </style>
 </head>
@@ -113,8 +119,12 @@
     <div id="notes"></div>
     <details>
       <summary>View invoice list</summary>
+      <div class="tools">
+        <button id="dlXlsx">Download Excel</button>
+        <button id="dlCsv">Download CSV</button>
+      </div>
       <div class="tw"><table>
-        <thead><tr><th>#</th><th>Order number</th><th>Invoice</th><th>Source pages</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Order number</th><th>Invoice</th><th>Source pages</th><th>Status</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
     </details>
@@ -128,6 +138,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -135,6 +146,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 const $ = id => document.getElementById(id);
 const drop = $('drop'), fileInput = $('file');
 let out = null;           // {labelsBytes, invoicesBytes, baseName}
+let listData = [];        // rows of the invoice list
 
 drop.addEventListener('click', () => fileInput.click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
@@ -278,13 +290,14 @@ function render(pages, nLabels, invoices, nInvPages, merged, keptSplit) {
     ' carry real content and stay as separate pages.</div>');
   $('notes').innerHTML = notes.join('');
 
-  const rows = invoices.map((g, i) => {
+  listData = invoices.map((g, i) => {
     const pgs = [g.first.index + 1].concat(g.cont ? [g.cont.index + 1] : [], g.extra.map(e => e.index + 1));
     const tag = g.cont ? 'merged to 1 page' : (g.extra.length ? 'kept as ' + (1 + g.extra.length) + ' pages' : '');
-    return '<tr><td>' + (i + 1) + '</td><td>' + esc(g.order) + '</td><td>' + esc(g.invoice) +
-      '</td><td>' + pgs.join(', ') + '</td><td class="tag">' + tag + '</td></tr>';
+    return { n: i + 1, order: g.order, invoice: g.invoice, pages: pgs.join(', '), status: tag };
   });
-  $('rows').innerHTML = rows.join('');
+  $('rows').innerHTML = listData.map(r =>
+    '<tr><td>' + r.n + '</td><td>' + esc(r.order) + '</td><td>' + esc(r.invoice) +
+    '</td><td>' + esc(r.pages) + '</td><td class="tag">' + r.status + '</td></tr>').join('');
   $('result').style.display = 'block';
 }
 
@@ -305,6 +318,38 @@ $('dlBoth').addEventListener('click', () => {
   if (out.labelsBytes) save(out.labelsBytes, out.baseName + '_labels.pdf');
   if (out.invoicesBytes) setTimeout(() => save(out.invoicesBytes, out.baseName + '_invoices.pdf'), 400);
 });
+
+const HEAD = ['#', 'Order number', 'Invoice', 'Source pages', 'Status'];
+
+function listRows() {
+  return listData.map(r => [r.n, r.order, r.invoice, r.pages, r.status]);
+}
+
+$('dlXlsx').addEventListener('click', () => {
+  if (!out || !listData.length) return;
+  const ws = XLSX.utils.aoa_to_sheet([HEAD].concat(listRows()));
+  ws['!cols'] = [{ wch: 5 }, { wch: 24 }, { wch: 12 }, { wch: 14 }, { wch: 18 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Invoices');
+  const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  save2(bytes, out.baseName + '_invoice_list.xlsx',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+});
+
+$('dlCsv').addEventListener('click', () => {
+  if (!out || !listData.length) return;
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = '\uFEFF' + [HEAD].concat(listRows()).map(r => r.map(q).join(',')).join('\r\n');
+  save2(csv, out.baseName + '_invoice_list.csv', 'text/csv;charset=utf-8');
+});
+
+function save2(data, name, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 </script>
 </body>
 </html>
