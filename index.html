@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label &amp; Invoice Splitter</title>
+<style>
+  :root{
+    --nav:#131921; --nav2:#232f3e; --orange:#ff9900; --bg:#eaeded; --surface:#fff;
+    --ink:#0f1111; --muted:#565959; --line:#d5d9d9; --link:#007185; --linkhov:#c7511f;
+    --yellow:#ffd814; --yellow-b:#fcd200; --yellow-h:#f7ca00;
+    --amber:#ffa41c; --amber-b:#ff8f00; --amber-h:#fa8900;
+    --green:#007600; --red:#b12704; --red-bg:#fff4f1; --green-bg:#f0fbf0;
+    color-scheme: light;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:"Amazon Ember",Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:14px}
+
+  .top{background:var(--nav);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--orange)}
+  .top .badge{background:var(--orange);color:var(--nav);font-weight:700;border-radius:4px;padding:4px 9px;font-size:13px}
+  .top h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  .sub{background:var(--nav2);color:#fff;padding:8px 20px;font-size:13px}
+
+  main{max-width:900px;margin:20px auto 56px;padding:0 14px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:16px}
+  .panel h2{font-size:18px;font-weight:700;margin:0 0 4px}
+  .hint{color:var(--muted);margin:0 0 12px}
+
+  #drop{border:1px dashed #8d9096;border-radius:8px;background:#fafafa;padding:30px 16px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
+  #drop:hover,#drop.over,#drop:focus-visible{background:#f3f9fb;border-color:var(--link);outline:none}
+  #drop strong{display:block;font-size:16px;margin-bottom:4px}
+  #drop span{color:var(--muted)}
+  .pick{display:inline-block;margin-top:12px;background:linear-gradient(#f7dfa5,#f0c14b);border:1px solid #a88734;border-radius:3px;padding:6px 18px;font-size:13px;color:var(--ink)}
+  #file{display:none}
+
+  .opts{margin-top:12px;color:var(--ink)}
+  .opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+  .opts input{accent-color:#007185;width:16px;height:16px}
+
+  #status{margin:12px 2px 0;color:var(--muted);min-height:1.4em}
+  .bar{height:6px;background:#e3e6e6;border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+  .bar i{display:block;height:100%;width:0;background:var(--orange);transition:width .1s}
+
+  #result{display:none}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+  .card h2{margin:0;font-size:14px;font-weight:700;color:var(--muted)}
+  .card .n{font-size:38px;font-weight:400;line-height:1.2;color:var(--ink)}
+  .card p{margin:0 0 14px;color:var(--muted)}
+  button.dl,.both{font:inherit;font-size:13px;width:100%;padding:9px 14px;border-radius:20px;cursor:pointer;color:var(--ink)}
+  .labels button.dl{background:var(--yellow);border:1px solid var(--yellow-b)}
+  .labels button.dl:hover{background:var(--yellow-h)}
+  .invoices button.dl{background:var(--amber);border:1px solid var(--amber-b)}
+  .invoices button.dl:hover{background:var(--amber-h)}
+  .both{margin-top:16px;background:#fff;border:1px solid #d5d9d9;box-shadow:0 2px 5px rgba(213,217,217,.5)}
+  .both:hover{background:#f7fafa}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible{outline:3px solid #007185;outline-offset:2px}
+
+  .note{margin-top:12px;padding:10px 14px;border-radius:8px;border:1px solid;font-size:13px}
+  .note.warn{background:var(--red-bg);border-color:#e7b5a6;color:var(--red)}
+  .note.ok{background:var(--green-bg);border-color:#b5d9b5;color:var(--green)}
+
+  details{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 18px}
+  summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--link)}
+  summary:hover{color:var(--linkhov);text-decoration:underline}
+  .tw{overflow-x:auto;padding-bottom:12px}
+  table{border-collapse:collapse;width:100%;min-width:520px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #e7e7e7;white-space:nowrap}
+  th{background:#f0f2f2;font-weight:700}
+  td.tag{color:var(--green);font-weight:700}
+
+  footer{max-width:900px;margin:0 auto;padding:0 14px 30px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="top"><span class="badge">PD</span><h1>Label &amp; Invoice Splitter</h1></div>
+<div class="sub">Split one combined Amazon PDF into shipping labels and invoices</div>
+<main>
+  <div class="panel">
+    <h2>Upload your PDF</h2>
+    <p class="hint">Files stay in your browser. Nothing is uploaded anywhere.</p>
+    <div id="drop" tabindex="0" role="button" aria-label="Choose a PDF file">
+      <strong>Drop the PDF here</strong>
+      <span>or</span><br>
+      <span class="pick">Choose file</span>
+    </div>
+    <input type="file" id="file" accept="application/pdf,.pdf">
+    <div class="opts">
+      <label><input type="checkbox" id="optMerge" checked> Keep an invoice on one page when it spills onto a second page</label>
+    </div>
+    <div id="status" role="status"></div>
+  <div class="bar" id="bar"><i id="barfill"></i></div>
+  </div>
+
+  <section id="result">
+    <div class="cards">
+      <div class="card labels">
+        <h2>Shipping labels</h2>
+        <div class="n" id="nLabels">0</div>
+        <p>pages</p>
+        <button class="dl" id="dlLabels">Download labels PDF</button>
+      </div>
+      <div class="card invoices">
+        <h2>Invoices</h2>
+        <div class="n" id="nInvoices">0</div>
+        <p id="invNote">pages</p>
+        <button class="dl" id="dlInvoices">Download invoices PDF</button>
+      </div>
+    </div>
+    <button class="both" id="dlBoth">Download both files</button>
+    <div id="notes"></div>
+    <details>
+      <summary>View invoice list</summary>
+      <div class="tw"><table>
+        <thead><tr><th>#</th><th>Order number</th><th>Invoice</th><th>Source pages</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  </main>
+<footer>
+    How it tells pages apart: an invoice page contains the text “Tax Invoice/Bill of Supply/Cash Memo”.
+    Every other page is treated as a shipping label (labels are drawn as graphics and carry no such text).
+  </footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const $ = id => document.getElementById(id);
+const drop = $('drop'), fileInput = $('file');
+let out = null;           // {labelsBytes, invoicesBytes, baseName}
+
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handle(fileInput.files[0]); });
+$('optMerge').addEventListener('change', () => { if (lastFile) handle(lastFile); });
+
+let lastFile = null;
+
+function setStatus(msg, pct) {
+  $('status').textContent = msg;
+  const bar = $('bar');
+  if (pct == null) { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  $('barfill').style.width = pct + '%';
+}
+
+const INVOICE_RE = /Tax\s*Invoice\s*\/\s*Bill\s*of\s*Supply\s*\/\s*Cash\s*Memo/i;
+
+async function analyse(buf) {
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    const items = tc.items.filter(it => it.str && it.str.trim());
+    const text = items.map(it => it.str).join(' ').replace(/\s+/g, ' ');
+    const isInvoice = INVOICE_RE.test(text);
+    const pn = text.match(/Page\s*(\d+)\s*of\s*(\d+)/i);
+    const find = needle => items.find(it => it.str.includes(needle));
+    const sig = find('Authorized Signatory') || find('Authorised Signatory');
+    const rev = find('Whether tax');
+    pages.push({
+      index: i - 1,
+      isInvoice,
+      pageNo: pn ? +pn[1] : 1,
+      pageOf: pn ? +pn[2] : 1,
+      textLen: text.length,
+      order: (text.match(/Order Number:\s*([\d-]+)/i) || [])[1] || '',
+      invoice: (text.match(/Invoice Number\s*:\s*([A-Z]+-\d+)/i) || [])[1] || '',
+      sigY: sig ? sig.transform[5] : null,
+      revY: rev ? rev.transform[5] : null,
+      revH: rev ? (rev.height || 10) : null
+    });
+    setStatus('Reading page ' + i + ' of ' + pdf.numPages + '…', Math.round(i / pdf.numPages * 60));
+  }
+  return pages;
+}
+
+async function handle(file) {
+  lastFile = file;
+  $('result').style.display = 'none';
+  try {
+    setStatus('Opening ' + file.name + '…', 2);
+    const buf = await file.arrayBuffer();
+    const pages = await analyse(buf);
+    const merge = $('optMerge').checked;
+
+    // group pages
+    const labelIdx = [];
+    const invoices = [];   // {pages:[idx], merged:bool, order, invoice, cont:{...}}
+    pages.forEach(p => {
+      if (!p.isInvoice) { labelIdx.push(p.index); return; }
+      const prev = invoices[invoices.length - 1];
+      const isCont = p.pageNo > 1 && prev && !prev.cont && !prev.extra.length;
+      if (isCont) {
+        // a continuation page that holds only the "reverse charge" line can be folded back
+        const tiny = p.revY != null && p.textLen < 700;
+        if (merge && tiny && prev.first.sigY != null) { prev.cont = p; return; }
+        prev.extra.push(p); return;
+      }
+      invoices.push({ first: p, cont: null, extra: [], order: p.order, invoice: p.invoice });
+    });
+
+    setStatus('Building PDFs…', 70);
+    const { PDFDocument } = PDFLib;
+    const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+
+    const labelsDoc = await PDFDocument.create();
+    if (labelIdx.length) {
+      const cp = await labelsDoc.copyPages(src, labelIdx);
+      cp.forEach(p => labelsDoc.addPage(p));
+    }
+
+    const invDoc = await PDFDocument.create();
+    let mergedCount = 0, keptSplit = 0;
+    for (const g of invoices) {
+      const [pg] = await invDoc.copyPages(src, [g.first.index]);
+      const page = invDoc.addPage(pg);
+      if (g.cont) {
+        const srcPage = src.getPage(g.cont.index);
+        const { width } = srcPage.getSize();
+        const y = g.cont.revY, h = g.cont.revH;
+        const box = { left: 0, right: width, bottom: y - 5, top: y + h + 3 };
+        const emb = await invDoc.embedPage(srcPage, box);
+        // normal invoices place this line ~15pt under "Authorized Signatory"
+        const targetBaseline = g.first.sigY - 15;
+        page.drawPage(emb, { x: 0, y: targetBaseline - 5 });
+        mergedCount++;
+      }
+      for (const e of g.extra) {
+        const [ep] = await invDoc.copyPages(src, [e.index]);
+        invDoc.addPage(ep);
+        keptSplit++;
+      }
+    }
+
+    setStatus('Saving…', 90);
+    const labelsBytes = labelIdx.length ? await labelsDoc.save() : null;
+    const invoicesBytes = invoices.length ? await invDoc.save() : null;
+    const baseName = file.name.replace(/\.pdf$/i, '');
+    out = { labelsBytes, invoicesBytes, baseName };
+
+    render(pages, labelIdx.length, invoices, invDoc.getPageCount(), mergedCount, keptSplit);
+    setStatus('Done. ' + pages.length + ' pages read.', null);
+  } catch (err) {
+    console.error(err);
+    setStatus('Could not read this file: ' + (err && err.message ? err.message : err) + '. Check that it is an unprotected PDF.', null);
+  }
+}
+
+function render(pages, nLabels, invoices, nInvPages, merged, keptSplit) {
+  $('nLabels').textContent = nLabels;
+  $('nInvoices').textContent = invoices.length;
+  $('invNote').textContent = 'invoices on ' + nInvPages + ' page' + (nInvPages === 1 ? '' : 's');
+  $('dlLabels').disabled = !out.labelsBytes;
+  $('dlInvoices').disabled = !out.invoicesBytes;
+
+  const notes = [];
+  if (nLabels !== invoices.length) {
+    notes.push('<div class="note warn">Labels (' + nLabels + ') and invoices (' + invoices.length +
+      ') do not match. Check the source file for a missing page before you print.</div>');
+  } else {
+    notes.push('<div class="note ok">Labels and invoices match: ' + nLabels + ' of each.</div>');
+  }
+  if (merged) notes.push('<div class="note ok">' + merged + ' invoice' + (merged > 1 ? 's' : '') +
+    ' that ran onto a second page ' + (merged > 1 ? 'were' : 'was') + ' folded back onto one page.</div>');
+  if (keptSplit) notes.push('<div class="note warn">' + keptSplit + ' continuation page' + (keptSplit > 1 ? 's' : '') +
+    ' carry real content and stay as separate pages.</div>');
+  $('notes').innerHTML = notes.join('');
+
+  const rows = invoices.map((g, i) => {
+    const pgs = [g.first.index + 1].concat(g.cont ? [g.cont.index + 1] : [], g.extra.map(e => e.index + 1));
+    const tag = g.cont ? 'merged to 1 page' : (g.extra.length ? 'kept as ' + (1 + g.extra.length) + ' pages' : '');
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(g.order) + '</td><td>' + esc(g.invoice) +
+      '</td><td>' + pgs.join(', ') + '</td><td class="tag">' + tag + '</td></tr>';
+  });
+  $('rows').innerHTML = rows.join('');
+  $('result').style.display = 'block';
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function save(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+$('dlLabels').addEventListener('click', () => out && out.labelsBytes && save(out.labelsBytes, out.baseName + '_labels.pdf'));
+$('dlInvoices').addEventListener('click', () => out && out.invoicesBytes && save(out.invoicesBytes, out.baseName + '_invoices.pdf'));
+$('dlBoth').addEventListener('click', () => {
+  if (!out) return;
+  if (out.labelsBytes) save(out.labelsBytes, out.baseName + '_labels.pdf');
+  if (out.invoicesBytes) setTimeout(() => save(out.invoicesBytes, out.baseName + '_invoices.pdf'), 400);
+});
+</script>
+</body>
+</html>
