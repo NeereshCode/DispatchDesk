@@ -259,6 +259,22 @@
   }
   .section-desc{color:var(--ink-muted);font-size:13.5px;margin:4px 0 0}
 
+  /* Active Progress Stage (shown while uploading/processing) */
+  #progressStage{
+    display:none;
+    background:var(--bg-elevated);
+    border:1px solid var(--border-subtle);
+    border-radius:18px;
+    padding:32px 28px;
+    margin-bottom:22px;
+    box-shadow:var(--shadow-md);
+  }
+  .progress-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .progress-pct{font-size:20px;font-weight:800;color:var(--terracotta);font-variant-numeric:tabular-nums}
+  .progress-track{height:10px;background:var(--bg-muted);border-radius:99px;overflow:hidden}
+  .progress-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--terracotta),var(--gold),var(--forest));transition:width .16s ease}
+  #status{margin:12px 0 0;color:var(--ink-secondary);font-weight:700;font-size:13.5px}
+
   /* Refined Dropzone */
   #drop{
     border:1.5px dashed var(--border-strong);
@@ -354,10 +370,6 @@
     box-shadow:0 0 0 3px rgba(200,90,50,.12);
   }
   input[type="text"].field-input{width:100%}
-
-  #status{margin:16px 2px 0;color:var(--terracotta);min-height:1.4em;font-weight:700;font-size:13.5px}
-  .progress-track{height:6px;background:var(--bg-muted);border-radius:99px;overflow:hidden;margin-top:8px;display:none}
-  .progress-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--terracotta),var(--gold),var(--forest));transition:width .18s ease}
 
   #result{display:none;animation:reveal .35s cubic-bezier(.16,1,.3,1)}
   @keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -622,7 +634,21 @@
 
 <!-- MAIN APPLICATION -->
 <main id="appMain">
-  <section class="surface-card">
+  <!-- PROGRESS STAGE: Appears immediately on PDF upload, disappears when complete -->
+  <section id="progressStage" aria-live="polite">
+    <div class="progress-header">
+      <div>
+        <span class="eyebrow">Processing Batch</span>
+        <strong style="font-size:17px;font-weight:800">Extracting Labels, Invoices &amp; Order Data…</strong>
+      </div>
+      <span class="progress-pct" id="progressPctText">0%</span>
+    </div>
+    <div class="progress-track" id="bar"><i id="barfill"></i></div>
+    <div id="status" role="status">Preparing files…</div>
+  </section>
+
+  <!-- UPLOAD & SETTINGS PANEL: Disappears once PDF is uploaded & processed -->
+  <section class="surface-card" id="uploadSection">
     <div class="section-head">
       <div>
         <span class="eyebrow">Step 01 — Batch Ingestion</span>
@@ -670,11 +696,9 @@
         <input type="text" id="optStampText" class="field-input" placeholder="e.g. Thank you for shopping! Support: +91-9876543210" maxlength="65">
       </div>
     </div>
-
-    <div id="status" role="status"></div>
-    <div class="progress-track" id="bar"><i id="barfill"></i></div>
   </section>
 
+  <!-- WORKING OPTIONS & RESULTS: Comes up front once progress completes -->
   <section id="result">
     <div class="deliverables">
       <div class="deliv-card labels">
@@ -925,7 +949,6 @@ function loadUsers() {
     const raw = localStorage.getItem(STORAGE_USERS_KEY);
     if (raw) return JSON.parse(raw);
   } catch (_) {}
-  // Default starter seller account so you can test immediately
   const defaults = [
     { username: 'seller_demo', password: 'demo123', note: 'Starter Demo Seller', active: true, boundDevice: null }
   ];
@@ -959,7 +982,6 @@ function setLoggedInState(userObj) {
   }
 }
 
-// Auto-restore session if still active & allowed on this device
 try {
   const savedUsername = sessionStorage.getItem(SESSION_USER_KEY);
   if (savedUsername) {
@@ -1012,10 +1034,11 @@ $('btnLogout').addEventListener('click', () => {
   if (hasUnsavedBatch && !confirm('Signing out will clear your active batch view. Continue?')) return;
   hasUnsavedBatch = false;
   $('result').style.display = 'none';
+  $('progressStage').style.display = 'none';
+  $('uploadSection').style.display = 'block';
   setLoggedInState(null);
 });
 
-// Admin Portal Logic
 function getAdminPin() {
   try { return localStorage.getItem(STORAGE_ADMIN_PIN_KEY) || ''; } catch (_) { return ''; }
 }
@@ -1127,7 +1150,6 @@ window.toggleUserActive = function(idx) {
   usersList = loadUsers();
   usersList[idx].active = !usersList[idx].active;
   saveUsers(usersList);
-  // If current logged-in user was deactivated, kick them out immediately
   if (currentUser && currentUser.username === usersList[idx].username && !usersList[idx].active) {
     setLoggedInState(null);
   }
@@ -1201,8 +1223,9 @@ function savePrefs() {
   } catch (_) {}
 }
 
+// Reset Batch restores upload panel cleanly
 $('btnClearSession').addEventListener('click', () => {
-  if (hasUnsavedBatch && !confirm('Clear the active batch? Your saved preferences will remain intact.')) return;
+  if (hasUnsavedBatch && !confirm('Clear the active batch and return to the upload screen? Your saved preferences will remain intact.')) return;
   hasUnsavedBatch = false;
   out = null;
   listData = [];
@@ -1211,7 +1234,8 @@ $('btnClearSession').addEventListener('click', () => {
   verifiedOrders.clear();
   fileInput.value = '';
   $('result').style.display = 'none';
-  $('status').textContent = 'Batch cleared. Your preferences remain saved.';
+  $('progressStage').style.display = 'none';
+  $('uploadSection').style.display = 'block';
 });
 
 drop.addEventListener('click', () => fileInput.click());
@@ -1295,12 +1319,11 @@ $('scanInput').addEventListener('keydown', e => {
   renderTables($('searchInput').value.trim().toLowerCase());
 });
 
-function setStatus(msg, pct) {
+function setProgress(msg, pct) {
   $('status').textContent = msg;
-  const bar = $('bar');
-  if (pct == null) { bar.style.display = 'none'; return; }
-  bar.style.display = 'block';
-  $('barfill').style.width = pct + '%';
+  const clamped = Math.max(0, Math.min(100, pct));
+  $('progressPctText').textContent = clamped + '%';
+  $('barfill').style.width = clamped + '%';
 }
 
 const INVOICE_RE = /Tax\s*Invoice\s*\/\s*Bill\s*of\s*Supply\s*\/\s*Cash\s*Memo/i;
@@ -1397,7 +1420,7 @@ async function analyseBuffer(buf, fileIndex, fileName, progressBase, progressSpa
     });
 
     const pct = Math.round(progressBase + (i / pdf.numPages) * progressSpan);
-    setStatus(`Parsing ${fileName} (page ${i} of ${pdf.numPages})…`, pct);
+    setProgress(`Parsing ${fileName} (page ${i} of ${pdf.numPages})…`, pct);
   }
   return pages;
 }
@@ -1406,6 +1429,11 @@ async function handleFiles(files) {
   lastFiles = files;
   $('previewGrid').innerHTML = '';
   $('result').style.display = 'none';
+
+  // Hide upload panel immediately and show progress indicator
+  $('uploadSection').style.display = 'none';
+  $('progressStage').style.display = 'block';
+  setProgress('Starting PDF upload & analysis…', 4);
 
   try {
     const merge = $('optMerge').checked;
@@ -1418,7 +1446,7 @@ async function handleFiles(files) {
     const buffers = [];
     const allPages = [];
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
-      setStatus(`Opening ${files[fIdx].name}…`, Math.round((fIdx / files.length) * 10));
+      setProgress(`Opening ${files[fIdx].name}…`, Math.round((fIdx / files.length) * 10));
       const buf = await files[fIdx].arrayBuffer();
       buffers.push(buf);
       const span = 55 / files.length;
@@ -1492,7 +1520,7 @@ async function handleFiles(files) {
       pairs.sort((a, b) => b.totalUnits - a.totalUnits);
     }
 
-    setStatus('Building synchronized PDFs…', 72);
+    setProgress('Building synchronized PDFs…', 75);
     const { PDFDocument, StandardFonts, rgb } = PDFLib;
     const srcDocs = [];
     for (const buf of buffers) {
@@ -1578,7 +1606,7 @@ async function handleFiles(files) {
       }
     }
 
-    setStatus('Finalizing files…', 92);
+    setProgress('Finalizing deliverables…', 95);
     const labelsBytes = allLabelPairs.length ? await labelsDoc.save() : null;
     const invoicesBytes = sortedInvoices.length ? await invDoc.save() : null;
 
@@ -1595,11 +1623,17 @@ async function handleFiles(files) {
       if (cachedScans) verifiedOrders = new Set(JSON.parse(cachedScans));
     } catch (_) {}
 
+    setProgress('Complete!', 100);
     render(allLabelPairs.length, sortedInvoices, invDoc.getPageCount(), mergedCount, keptSplit, crop4x6, sortMode, files.length, pairs);
-    setStatus(`Completed — Processed ${allPages.length} pages across ${files.length} file${files.length > 1 ? 's' : ''}.`, null);
+
+    // Hide progress indicator once done and bring working options up front
+    $('progressStage').style.display = 'none';
+    $('result').style.display = 'block';
   } catch (err) {
     console.error(err);
-    setStatus('Unable to read PDF(s): ' + (err && err.message ? err.message : err) + '. Verify files are unprotected.', null);
+    $('progressStage').style.display = 'none';
+    $('uploadSection').style.display = 'block';
+    alert('Unable to read PDF(s): ' + (err && err.message ? err.message : err) + '. Verify files are unprotected.');
   }
 }
 
@@ -1720,7 +1754,6 @@ function render(nLabels, invoices, nInvPages, merged, keptSplit, crop4x6, sortMo
   $('scanStatus').textContent = `Ready to scan (${verifiedOrders.size} of ${listData.length} packed)`;
   $('searchInput').value = '';
   renderTables('');
-  $('result').style.display = 'block';
 }
 
 function renderTables(query) {
