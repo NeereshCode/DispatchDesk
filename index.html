@@ -3,138 +3,886 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Label &amp; Invoice Splitter</title>
+<title>DispatchDesk — Seller Fulfillment &amp; GST Operations Suite</title>
 <style>
   :root{
-    --nav:#131921; --nav2:#232f3e; --orange:#ff9900; --bg:#eaeded; --surface:#fff;
-    --ink:#0f1111; --muted:#565959; --line:#d5d9d9; --link:#007185; --linkhov:#c7511f;
-    --yellow:#ffd814; --yellow-b:#fcd200; --yellow-h:#f7ca00;
-    --amber:#ffa41c; --amber-b:#ff8f00; --amber-h:#fa8900;
-    --green:#007600; --red:#b12704; --red-bg:#fff4f1; --green-bg:#f0fbf0;
+    /* Warm Editorial Luxury Palette */
+    --bg-canvas:#f7f5f0;
+    --bg-elevated:#ffffff;
+    --bg-subtle:#fbfaf7;
+    --bg-muted:#f1ede4;
+    --ink-primary:#181615;
+    --ink-secondary:#4a453e;
+    --ink-muted:#7c7469;
+    --border-subtle:#e6e0d4;
+    --border-strong:#d1c8b8;
+
+    /* Seller & Commerce Brand Accents */
+    --terracotta:#c85a32;
+    --terracotta-dark:#a64420;
+    --terracotta-soft:#fdf3ef;
+    --forest:#1b5e43;
+    --forest-soft:#edf7f2;
+    --gold:#b7791f;
+    --gold-soft:#fef9ec;
+    --crimson:#b91c1c;
+    --crimson-soft:#fef2f2;
+    --indigo:#3730a3;
+    --indigo-soft:#eef2ff;
+
+    --shadow-xs:0 1px 2px rgba(24,22,21,.04);
+    --shadow-sm:0 4px 12px -2px rgba(24,22,21,.05), 0 2px 4px -1px rgba(24,22,21,.03);
+    --shadow-md:0 16px 32px -8px rgba(24,22,21,.08), 0 4px 12px -2px rgba(24,22,21,.04);
     color-scheme: light;
   }
+
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{font-family:"Amazon Ember",Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:14px}
+  body{
+    font-family:"Amazon Ember",Arial,Helvetica,sans-serif;
+    background-color:var(--bg-canvas);
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(200,90,50,0.06) 0%, transparent 42%),
+      radial-gradient(circle at 88% 4%, rgba(27,94,67,0.05) 0%, transparent 40%);
+    color:var(--ink-primary);
+    line-height:1.5;
+    font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
 
-  .top{background:var(--nav);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--orange)}
-  .top .badge{background:var(--orange);color:var(--nav);font-weight:700;border-radius:4px;padding:4px 9px;font-size:13px}
-  .top h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
-  .sub{background:var(--nav2);color:#fff;padding:8px 20px;font-size:13px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12.5px}
 
-  main{max-width:900px;margin:20px auto 56px;padding:0 14px}
-  .panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:16px}
-  .panel h2{font-size:18px;font-weight:700;margin:0 0 4px}
-  .hint{color:var(--muted);margin:0 0 12px}
+  /* Top Navigation Bar */
+  header.topbar{
+    background:rgba(255,255,255,.9);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border-subtle);
+    position:sticky;
+    top:0;
+    z-index:40;
+  }
+  .topbar-inner{
+    max-width:1160px;
+    margin:0 auto;
+    padding:14px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand-mark{
+    width:42px;height:42px;
+    border-radius:12px;
+    background:linear-gradient(145deg,#181615 0%,#2d2926 100%);
+    color:#f7f5f0;
+    display:grid;place-items:center;
+    box-shadow:0 4px 12px rgba(24,22,21,.18);
+    position:relative;
+  }
+  .brand-mark::after{
+    content:"";
+    position:absolute;
+    top:6px;right:6px;
+    width:7px;height:7px;
+    border-radius:50%;
+    background:var(--terracotta);
+  }
+  .brand-copy{display:flex;flex-direction:column}
+  .brand-name-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .brand-name{
+    font-size:22px;
+    font-weight:800;
+    line-height:1.1;
+    letter-spacing:-.3px;
+    color:var(--ink-primary);
+  }
+  .brand-badge{
+    font-size:10.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.8px;
+    padding:3px 9px;
+    border-radius:99px;
+    background:var(--terracotta-soft);
+    color:var(--terracotta);
+    border:1px solid rgba(200,90,50,.22);
+  }
+  .brand-tagline{font-size:12.5px;color:var(--ink-muted);margin-top:2px;font-weight:500}
 
-  #drop{border:1px dashed #8d9096;border-radius:8px;background:#fafafa;padding:30px 16px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
-  #drop:hover,#drop.over,#drop:focus-visible{background:#f3f9fb;border-color:var(--link);outline:none}
-  #drop strong{display:block;font-size:16px;margin-bottom:4px}
-  #drop span{color:var(--muted)}
-  .pick{display:inline-block;margin-top:12px;background:linear-gradient(#f7dfa5,#f0c14b);border:1px solid #a88734;border-radius:3px;padding:6px 18px;font-size:13px;color:var(--ink)}
+  .header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .status-chip{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:6px 12px;
+    border-radius:99px;
+    background:var(--forest-soft);
+    color:var(--forest);
+    border:1px solid rgba(27,94,67,.18);
+    font-size:12px;
+    font-weight:700;
+  }
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--forest);box-shadow:0 0 0 3px rgba(27,94,67,.18)}
+
+  .btn-ghost,.btn-admin-top{
+    background:transparent;
+    border:1px solid var(--border-strong);
+    color:var(--ink-secondary);
+    padding:7px 13px;
+    border-radius:9px;
+    font:inherit;
+    font-size:12.5px;
+    font-weight:700;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .btn-ghost:hover{background:var(--bg-muted);color:var(--ink-primary);border-color:var(--ink-muted)}
+  .btn-admin-top{
+    background:var(--indigo-soft);
+    border-color:rgba(55,48,163,.24);
+    color:var(--indigo);
+  }
+  .btn-admin-top:hover{background:#e0e7ff}
+
+  /* Auth Gate Overlay */
+  .auth-gate{
+    max-width:460px;
+    margin:48px auto 72px;
+    padding:0 20px;
+  }
+  .auth-card{
+    background:var(--bg-elevated);
+    border:1px solid var(--border-subtle);
+    border-radius:18px;
+    padding:28px 30px;
+    box-shadow:var(--shadow-md);
+  }
+  .auth-card h2{margin:0 0 6px;font-size:21px;font-weight:800;color:var(--ink-primary)}
+  .auth-card p{margin:0 0 18px;font-size:13px;color:var(--ink-muted)}
+  .form-group{margin-bottom:14px}
+  .form-group label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-secondary);margin-bottom:5px}
+  .form-input{
+    width:100%;
+    padding:9px 12px;
+    border:1px solid var(--border-strong);
+    border-radius:9px;
+    font:inherit;
+    font-size:13.5px;
+    background:#fff;
+    color:var(--ink-primary);
+  }
+  .form-input:focus{outline:none;border-color:var(--terracotta);box-shadow:0 0 0 3px rgba(200,90,50,.12)}
+  .device-box{
+    background:var(--bg-subtle);
+    border:1px solid var(--border-subtle);
+    border-radius:9px;
+    padding:9px 12px;
+    font-size:11.5px;
+    color:var(--ink-muted);
+    margin-bottom:16px;
+  }
+  .auth-err{
+    background:var(--crimson-soft);
+    border:1px solid rgba(185,28,28,.25);
+    color:var(--crimson);
+    padding:9px 12px;
+    border-radius:9px;
+    font-size:12.5px;
+    font-weight:600;
+    margin-bottom:14px;
+    display:none;
+  }
+
+  /* Admin Drawer / Modal */
+  .modal-backdrop{
+    position:fixed;inset:0;
+    background:rgba(24,22,21,.55);
+    backdrop-filter:blur(4px);
+    z-index:100;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+  }
+  .modal-backdrop.open{display:flex}
+  .modal-card{
+    background:var(--bg-elevated);
+    border:1px solid var(--border-subtle);
+    border-radius:18px;
+    width:100%;
+    max-width:860px;
+    max-height:88vh;
+    overflow-y:auto;
+    padding:24px 28px;
+    box-shadow:var(--shadow-md);
+  }
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border-subtle);padding-bottom:14px;margin-bottom:18px}
+  .modal-head h3{margin:0;font-size:18px;font-weight:800}
+  .admin-create-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;background:var(--bg-subtle);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);margin-bottom:16px}
+  .chip-active{background:var(--forest-soft);color:var(--forest);padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700}
+  .chip-disabled{background:var(--crimson-soft);color:var(--crimson);padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700}
+  .btn-xs{padding:5px 10px;border-radius:7px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid var(--border-strong);background:#fff;color:var(--ink-primary)}
+  .btn-xs:hover{background:var(--bg-muted)}
+  .btn-xs.danger{border-color:rgba(185,28,28,.3);color:var(--crimson);background:var(--crimson-soft)}
+  .btn-xs.success{border-color:rgba(27,94,67,.3);color:var(--forest);background:var(--forest-soft)}
+
+  /* Main Workspace */
+  main#appMain{max-width:1160px;margin:28px auto 72px;padding:0 24px;display:none}
+
+  .surface-card{
+    background:var(--bg-elevated);
+    border:1px solid var(--border-subtle);
+    border-radius:18px;
+    padding:26px 28px;
+    margin-bottom:22px;
+    box-shadow:var(--shadow-sm);
+  }
+
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+  .eyebrow{
+    display:block;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--terracotta);
+    margin-bottom:4px;
+  }
+  .section-title{
+    font-size:22px;
+    font-weight:800;
+    margin:0;
+    line-height:1.2;
+    color:var(--ink-primary);
+    letter-spacing:-.2px;
+  }
+  .section-desc{color:var(--ink-muted);font-size:13.5px;margin:4px 0 0}
+
+  /* Refined Dropzone */
+  #drop{
+    border:1.5px dashed var(--border-strong);
+    border-radius:16px;
+    background:var(--bg-subtle);
+    padding:36px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition:all .22s cubic-bezier(.16,1,.3,1);
+    position:relative;
+  }
+  #drop:hover,#drop.over,#drop:focus-visible{
+    background:var(--terracotta-soft);
+    border-color:var(--terracotta);
+    transform:translateY(-2px);
+    box-shadow:var(--shadow-md);
+    outline:none;
+  }
+  .upload-emblem{
+    width:52px;height:52px;
+    margin:0 auto 12px;
+    border-radius:14px;
+    background:#fff;
+    border:1px solid var(--border-subtle);
+    color:var(--terracotta);
+    display:grid;place-items:center;
+    box-shadow:var(--shadow-xs);
+  }
+  #drop strong{display:block;font-size:16px;font-weight:700;color:var(--ink-primary);margin-bottom:4px}
+  #drop span{color:var(--ink-muted);font-size:13px}
+  .btn-browse{
+    display:inline-flex;align-items:center;gap:8px;
+    margin-top:14px;
+    background:var(--ink-primary);
+    color:#fff;
+    padding:10px 22px;
+    border-radius:10px;
+    font-size:13.5px;
+    font-weight:700;
+    box-shadow:0 4px 12px rgba(24,22,21,.16);
+    transition:transform .15s, background .15s;
+  }
+  #drop:hover .btn-browse{background:var(--terracotta);transform:translateY(-1px)}
   #file{display:none}
 
-  .opts{margin-top:12px;color:var(--ink)}
-  .opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
-  .opts input{accent-color:#007185;width:16px;height:16px}
+  /* Configuration Grid */
+  .settings-grid{
+    margin-top:20px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
+    gap:14px;
+  }
+  .setting-tile{
+    background:var(--bg-subtle);
+    border:1px solid var(--border-subtle);
+    border-radius:13px;
+    padding:16px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    transition:border-color .15s;
+  }
+  .setting-tile:hover{border-color:var(--border-strong)}
+  .setting-tile label{
+    display:flex;align-items:center;gap:10px;
+    cursor:pointer;
+    font-size:13px;
+    font-weight:600;
+    color:var(--ink-secondary);
+  }
+  .setting-tile input[type="checkbox"]{
+    accent-color:var(--terracotta);
+    width:17px;height:17px;
+    flex-shrink:0;
+    cursor:pointer;
+  }
+  .tile-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .tile-row span{font-size:13px;font-weight:700;color:var(--ink-primary)}
 
-  #status{margin:12px 2px 0;color:var(--muted);min-height:1.4em}
-  .bar{height:6px;background:#e3e6e6;border-radius:3px;overflow:hidden;margin-top:8px;display:none}
-  .bar i{display:block;height:100%;width:0;background:var(--orange);transition:width .1s}
+  select,input[type="text"].field-input{
+    padding:8px 12px;
+    border:1px solid var(--border-strong);
+    border-radius:9px;
+    font:inherit;
+    font-size:13px;
+    background:#fff;
+    color:var(--ink-primary);
+    transition:border-color .15s, box-shadow .15s;
+  }
+  select:focus,input[type="text"].field-input:focus{
+    outline:none;
+    border-color:var(--terracotta);
+    box-shadow:0 0 0 3px rgba(200,90,50,.12);
+  }
+  input[type="text"].field-input{width:100%}
 
-  #result{display:none}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
-  .card h2{margin:0;font-size:14px;font-weight:700;color:var(--muted)}
-  .card .n{font-size:38px;font-weight:400;line-height:1.2;color:var(--ink)}
-  .card p{margin:0 0 14px;color:var(--muted)}
-  button.dl,.both{font:inherit;font-size:13px;width:100%;padding:9px 14px;border-radius:20px;cursor:pointer;color:var(--ink)}
-  .labels button.dl{background:var(--yellow);border:1px solid var(--yellow-b)}
-  .labels button.dl:hover{background:var(--yellow-h)}
-  .invoices button.dl{background:var(--amber);border:1px solid var(--amber-b)}
-  .invoices button.dl:hover{background:var(--amber-h)}
-  .both{margin-top:16px;background:#fff;border:1px solid #d5d9d9;box-shadow:0 2px 5px rgba(213,217,217,.5)}
-  .both:hover{background:#f7fafa}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  button:focus-visible{outline:3px solid #007185;outline-offset:2px}
+  #status{margin:16px 2px 0;color:var(--terracotta);min-height:1.4em;font-weight:700;font-size:13.5px}
+  .progress-track{height:6px;background:var(--bg-muted);border-radius:99px;overflow:hidden;margin-top:8px;display:none}
+  .progress-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--terracotta),var(--gold),var(--forest));transition:width .18s ease}
 
-  .note{margin-top:12px;padding:10px 14px;border-radius:8px;border:1px solid;font-size:13px}
-  .note.warn{background:var(--red-bg);border-color:#e7b5a6;color:var(--red)}
-  .note.ok{background:var(--green-bg);border-color:#b5d9b5;color:var(--green)}
+  #result{display:none;animation:reveal .35s cubic-bezier(.16,1,.3,1)}
+  @keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
-  details{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 18px}
-  summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--link)}
-  summary:hover{color:var(--linkhov);text-decoration:underline}
-  .tw{overflow-x:auto;padding-bottom:12px}
-  table{border-collapse:collapse;width:100%;min-width:520px}
-  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #e7e7e7;white-space:nowrap}
-  th{background:#f0f2f2;font-weight:700}
-  td.tag{color:var(--green);font-weight:700}
+  /* Output Deliverable Cards */
+  .deliverables{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+  .deliv-card{
+    background:var(--bg-elevated);
+    border:1px solid var(--border-subtle);
+    border-radius:18px;
+    padding:24px 26px;
+    box-shadow:var(--shadow-sm);
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    transition:transform .2s, box-shadow .2s;
+  }
+  .deliv-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+  .deliv-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .deliv-label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--ink-muted)}
+  .tag-pill{font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:99px}
+  .labels .tag-pill{background:var(--gold-soft);color:var(--gold);border:1px solid rgba(183,121,31,.2)}
+  .invoices .tag-pill{background:var(--forest-soft);color:var(--forest);border:1px solid rgba(27,94,67,.2)}
 
-  .tools{display:flex;gap:10px;flex-wrap:wrap;padding:0 0 12px}
-  .tools button{font:inherit;font-size:13px;padding:7px 16px;border-radius:20px;cursor:pointer;color:var(--ink)}
-  #dlXlsx{background:var(--yellow);border:1px solid var(--yellow-b)}
-  #dlXlsx:hover{background:var(--yellow-h)}
-  #dlCsv{background:#fff;border:1px solid #d5d9d9}
-  #dlCsv:hover{background:#f7fafa}
-  footer{max-width:900px;margin:0 auto;padding:0 14px 30px;color:var(--muted);font-size:12px}
+  .deliv-metric{
+    font-size:44px;
+    font-weight:800;
+    line-height:1.1;
+    color:var(--ink-primary);
+    margin:10px 0 4px;
+    letter-spacing:-1px;
+  }
+  .deliv-sub{color:var(--ink-muted);font-size:13.5px;margin:0 0 20px}
+
+  .btn-pair{display:flex;gap:10px}
+  .btn-primary-warm,.btn-primary-dark,.btn-outline,.btn-manifest{
+    font:inherit;font-size:13.5px;font-weight:700;
+    padding:11px 18px;border-radius:11px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:all .15s ease;
+  }
+  .btn-primary-warm{
+    flex:1;border:none;
+    background:var(--terracotta);color:#fff;
+    box-shadow:0 4px 12px rgba(200,90,50,.24);
+  }
+  .btn-primary-warm:hover{background:var(--terracotta-dark);transform:translateY(-1px)}
+
+  .btn-primary-dark{
+    flex:1;border:none;
+    background:var(--ink-primary);color:#fff;
+    box-shadow:0 4px 12px rgba(24,22,21,.18);
+  }
+  .btn-primary-dark:hover{background:#2e2a28;transform:translateY(-1px)}
+
+  .btn-outline{
+    background:var(--bg-subtle);
+    border:1px solid var(--border-strong);
+    color:var(--ink-primary);
+  }
+  .btn-outline:hover{background:var(--bg-muted);border-color:var(--ink-muted)}
+
+  .secondary-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+  .btn-manifest{
+    background:var(--indigo-soft);
+    border:1px solid rgba(55,48,163,.2);
+    color:var(--indigo);
+  }
+  .btn-manifest:hover{background:#e0e7ff}
+
+  button:disabled{opacity:.42;cursor:not-allowed;transform:none !important}
+  button:focus-visible{outline:3px solid var(--terracotta);outline-offset:2px}
+
+  /* Alert Banners */
+  .banner{
+    margin-top:14px;padding:12px 16px;border-radius:12px;
+    font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;
+    border:1px solid;
+  }
+  .banner.ok{background:var(--forest-soft);border-color:rgba(27,94,67,.22);color:var(--forest)}
+  .banner.warn{background:var(--crimson-soft);border-color:rgba(185,28,28,.22);color:var(--crimson)}
+
+  /* Tabs & Data Workspace */
+  .workspace-card{
+    margin-top:22px;
+    background:var(--bg-elevated);
+    border:1px solid var(--border-subtle);
+    border-radius:18px;
+    padding:24px 28px;
+    box-shadow:var(--shadow-sm);
+  }
+  .nav-tabs-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;flex-wrap:wrap;
+    border-bottom:1px solid var(--border-subtle);
+    padding-bottom:16px;margin-bottom:18px;
+  }
+  .segmented-tabs{
+    display:inline-flex;gap:4px;flex-wrap:wrap;
+    background:var(--bg-muted);
+    padding:5px;border-radius:12px;
+  }
+  .seg-btn{
+    background:transparent;border:none;
+    padding:8px 16px;border-radius:9px;
+    font:inherit;font-size:13px;font-weight:700;
+    color:var(--ink-secondary);cursor:pointer;
+    transition:all .15s;
+  }
+  .seg-btn:hover{color:var(--ink-primary)}
+  .seg-btn.active{
+    background:#fff;color:var(--ink-primary);
+    box-shadow:0 2px 6px rgba(24,22,21,.08);
+  }
+
+  .search-field{
+    padding:9px 14px;
+    border:1px solid var(--border-strong);
+    border-radius:10px;
+    font:inherit;font-size:13px;
+    min-width:250px;
+    background:var(--bg-subtle);
+  }
+  .search-field:focus{outline:none;background:#fff;border-color:var(--terracotta);box-shadow:0 0 0 3px rgba(200,90,50,.12)}
+
+  /* Scanner Strip */
+  .scanner-strip{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    background:var(--gold-soft);
+    border:1px solid rgba(183,121,31,.25);
+    padding:12px 16px;border-radius:12px;
+    margin-bottom:18px;
+  }
+  .scanner-strip strong{color:#854d0e;font-size:13px}
+  .scanner-input{
+    padding:8px 12px;border:1.5px solid var(--gold);border-radius:8px;
+    font:inherit;font-size:13px;min-width:250px;background:#fff;
+  }
+  .scanner-input:focus{outline:none;box-shadow:0 0 0 3px rgba(183,121,31,.2)}
+  .scanner-feedback{font-size:13px;font-weight:700}
+
+  /* KPI Row */
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:18px}
+  .kpi-box{
+    background:var(--bg-subtle);
+    border:1px solid var(--border-subtle);
+    border-radius:13px;
+    padding:14px 16px;
+  }
+  .kpi-box span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--ink-muted)}
+  .kpi-box strong{display:block;font-size:21px;font-weight:800;color:var(--ink-primary);margin-top:4px;letter-spacing:-.3px}
+  .kpi-box.revenue{background:var(--forest-soft);border-color:rgba(27,94,67,.22)}
+  .kpi-box.revenue strong{color:var(--forest)}
+
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .btn-group{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-export-xlsx{
+    background:var(--forest);color:#fff;border:none;
+    padding:8px 16px;border-radius:9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    box-shadow:0 2px 6px rgba(27,94,67,.2);
+  }
+  .btn-export-xlsx:hover{filter:brightness(1.06)}
+
+  /* Tables */
+  .table-shell{overflow-x:auto;max-height:480px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:13px}
+  table{border-collapse:collapse;width:100%;min-width:860px}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--border-subtle);white-space:nowrap;font-size:13px}
+  th{
+    background:var(--bg-subtle);
+    font-weight:700;color:var(--ink-muted);
+    position:sticky;top:0;z-index:1;
+    text-transform:uppercase;font-size:11px;letter-spacing:.6px;
+  }
+  tbody tr:hover{background:#faf8f4}
+  tr.verified-row{background:var(--forest-soft) !important}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.wrap{white-space:normal;max-width:270px}
+  td.tag{color:var(--forest);font-weight:700}
+
+  .chip-ver{background:var(--forest);color:#fff;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700}
+  .chip-pend{background:var(--bg-muted);color:var(--ink-muted);padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700}
+  .chip-multi{background:var(--terracotta-soft);color:var(--terracotta);border:1px solid rgba(200,90,50,.28);padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;margin-left:6px}
+  .chip-courier{background:var(--indigo-soft);color:var(--indigo);padding:3px 9px;border-radius:6px;font-size:11.5px;font-weight:700}
+
+  /* State Bars */
+  .state-list{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+  .state-item{display:grid;grid-template-columns:190px 1fr 120px;align-items:center;gap:16px;font-size:13.5px}
+  .bar-bg{height:10px;background:var(--bg-muted);border-radius:99px;overflow:hidden}
+  .bar-val{height:100%;background:linear-gradient(90deg,var(--terracotta),var(--gold));border-radius:99px;transition:width .4s ease}
+
+  /* Thumbnails */
+  .thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:16px;padding:8px 0}
+  .thumb-item{
+    border:1px solid var(--border-subtle);
+    border-radius:13px;padding:12px;
+    background:var(--bg-subtle);text-align:center;
+    transition:transform .15s, border-color .15s;
+  }
+  .thumb-item:hover{transform:translateY(-2px);border-color:var(--terracotta)}
+  .thumb-item canvas{max-width:100%;height:auto;border:1px solid var(--border-subtle);background:#fff;display:block;margin:0 auto 8px;border-radius:6px}
+  .thumb-caption{font-size:12px;font-weight:700;color:var(--ink-secondary)}
+
+  footer{max-width:1160px;margin:0 auto;padding:0 24px 44px;color:var(--ink-muted);font-size:12.5px;text-align:center}
+  iframe#printFrame{position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden}
 </style>
 </head>
 <body>
-<div class="top"><span class="badge">PD</span><h1>Label &amp; Invoice Splitter</h1></div>
-<div class="sub">Split one combined Amazon PDF into shipping labels and invoices</div>
-<main>
-  <div class="panel">
-    <h2>Upload your PDF</h2>
-    <p class="hint">Files stay in your browser. Nothing is uploaded anywhere.</p>
-    <div id="drop" tabindex="0" role="button" aria-label="Choose a PDF file">
-      <strong>Drop the PDF here</strong>
-      <span>or</span><br>
-      <span class="pick">Choose file</span>
-    </div>
-    <input type="file" id="file" accept="application/pdf,.pdf">
-    <div class="opts">
-      <label><input type="checkbox" id="optMerge" checked> Keep an invoice on one page when it spills onto a second page</label>
-    </div>
-    <div id="status" role="status"></div>
-  <div class="bar" id="bar"><i id="barfill"></i></div>
-  </div>
 
-  <section id="result">
-    <div class="cards">
-      <div class="card labels">
-        <h2>Shipping labels</h2>
-        <div class="n" id="nLabels">0</div>
-        <p>pages</p>
-        <button class="dl" id="dlLabels">Download labels PDF</button>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
       </div>
-      <div class="card invoices">
-        <h2>Invoices</h2>
-        <div class="n" id="nInvoices">0</div>
-        <p id="invNote">pages</p>
-        <button class="dl" id="dlInvoices">Download invoices PDF</button>
+      <div class="brand-copy">
+        <div class="brand-name-row">
+          <span class="brand-name">DispatchDesk</span>
+          <span class="brand-badge">Seller Operations</span>
+        </div>
+        <span class="brand-tagline">Automated Shipping Label Cropping, Smart Warehouse Sorting &amp; GST Reconciliation</span>
       </div>
     </div>
-    <button class="both" id="dlBoth">Download both files</button>
-    <div id="notes"></div>
-    <details>
-      <summary>View invoice list</summary>
-      <div class="tools">
-        <button id="dlXlsx">Download Excel</button>
-        <button id="dlCsv">Download CSV</button>
+
+    <div class="header-actions">
+      <div class="status-chip" id="userBadge" style="display:none"><span class="pulse"></span> <span id="activeUserLabel">Seller</span></div>
+      <button class="btn-admin-top" id="btnOpenAdmin">Admin Portal</button>
+      <button class="btn-ghost" id="btnClearSession" title="Clear loaded batch while keeping settings">Reset Batch</button>
+      <button class="btn-ghost" id="btnLogout" style="display:none">Sign Out</button>
+    </div>
+  </div>
+</header>
+
+<!-- SELLER / USER LOGIN GATE -->
+<section class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <span class="eyebrow">Single-Device License Access</span>
+    <h2>Seller Sign In</h2>
+    <p>Enter your assigned username and password. Your account locks to this device upon first sign-in.</p>
+
+    <div class="auth-err" id="authError"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="loginUser">Seller Username</label>
+        <input type="text" id="loginUser" class="form-input mono" placeholder="e.g. seller_mumbai_01" required autocomplete="username">
       </div>
-      <div class="tw"><table>
-        <thead><tr><th>#</th><th>Order number</th><th>Invoice</th><th>Source pages</th><th>Status</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table></div>
-    </details>
+      <div class="form-group">
+        <label for="loginPass">Access Password / Key</label>
+        <input type="password" id="loginPass" class="form-input" placeholder="Enter password" required autocomplete="current-password">
+      </div>
+      <div class="device-box">
+        <strong>Current Device ID:</strong> <span class="mono" id="currentDeviceId">Generating…</span>
+      </div>
+      <button type="submit" class="btn-primary-warm" style="width:100%">Sign In to DispatchDesk</button>
+    </form>
+  </div>
+</section>
+
+<!-- MAIN APPLICATION -->
+<main id="appMain">
+  <section class="surface-card">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Step 01 — Batch Ingestion</span>
+        <h2 class="section-title">Upload Marketplace Order PDFs</h2>
+        <p class="section-desc">Combine single or multiple Amazon label + invoice files. Your workspace preferences stay saved automatically.</p>
+      </div>
+    </div>
+
+    <div id="drop" tabindex="0" role="button" aria-label="Choose PDF files">
+      <div class="upload-emblem" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <strong>Drop your marketplace PDF batch here</strong>
+      <span>Supports multi-file batch merging &bull; Zero server uploads</span><br>
+      <span class="btn-browse">Select PDF File(s)</span>
+    </div>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple>
+
+    <div class="settings-grid">
+      <div class="setting-tile">
+        <label><input type="checkbox" id="optMerge" checked> Compress spillover invoices onto 1 page</label>
+        <label><input type="checkbox" id="optCrop4x6"> Auto-crop labels to 4&times;6&Prime; thermal format</label>
+        <label><input type="checkbox" id="optMultiTag" checked> Highlight &ldquo;MULTI-QTY&rdquo; badge on multi-unit labels</label>
+      </div>
+
+      <div class="setting-tile">
+        <div class="tile-row">
+          <span>Dispatch Sort Order</span>
+          <select id="optSort">
+            <option value="orig">Original File Order</option>
+            <option value="sku">Group by SKU (Batch Packing)</option>
+            <option value="courier">Group by Courier (Manifests)</option>
+            <option value="qty">Multi-Unit Orders First</option>
+          </select>
+        </div>
+        <span style="font-size:12.5px;color:var(--ink-muted)">Keeps every shipping label page paired 1-to-1 with its matching tax invoice.</span>
+      </div>
+
+      <div class="setting-tile">
+        <label><input type="checkbox" id="optStamp"> Print custom brand footer on labels</label>
+        <input type="text" id="optStampText" class="field-input" placeholder="e.g. Thank you for shopping! Support: +91-9876543210" maxlength="65">
+      </div>
+    </div>
+
+    <div id="status" role="status"></div>
+    <div class="progress-track" id="bar"><i id="barfill"></i></div>
   </section>
 
-  </main>
+  <section id="result">
+    <div class="deliverables">
+      <div class="deliv-card labels">
+        <div>
+          <div class="deliv-top">
+            <span class="deliv-label">Shipping Labels</span>
+            <span class="tag-pill" id="labelSizePill">Original Size</span>
+          </div>
+          <div class="deliv-metric" id="nLabels">0</div>
+          <p class="deliv-sub" id="labelSub">pages formatted for thermal or A4 print</p>
+        </div>
+        <div class="btn-pair">
+          <button class="btn-primary-warm" id="dlLabels">Download Labels PDF</button>
+          <button class="btn-outline" id="prLabels" title="Open print dialog directly">Print</button>
+        </div>
+      </div>
+
+      <div class="deliv-card invoices">
+        <div>
+          <div class="deliv-top">
+            <span class="deliv-label">Tax Invoices</span>
+            <span class="tag-pill" id="invTotalPill">&#8377;0.00</span>
+          </div>
+          <div class="deliv-metric" id="nInvoices">0</div>
+          <p class="deliv-sub" id="invNote">pages</p>
+        </div>
+        <div class="btn-pair">
+          <button class="btn-primary-dark" id="dlInvoices">Download Invoices PDF</button>
+          <button class="btn-outline" id="prInvoices" title="Open print dialog directly">Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="secondary-strip">
+      <button class="btn-outline" id="dlBoth">Download Both PDFs (Labels + Invoices)</button>
+      <button class="btn-manifest" id="prManifest">Print Courier Handover Manifest</button>
+    </div>
+
+    <div id="notes"></div>
+
+    <div class="workspace-card">
+      <div class="nav-tabs-bar">
+        <div class="segmented-tabs">
+          <button class="seg-btn active" data-tab="tabInvoices" id="btnTabInv">Orders &amp; GST (0)</button>
+          <button class="seg-btn" data-tab="tabPick" id="btnTabPick">Warehouse Pick List (0)</button>
+          <button class="seg-btn" data-tab="tabAnalytics" id="btnTabAnalytics">State &amp; GST Insights</button>
+          <button class="seg-btn" data-tab="tabPreview" id="btnTabPrev">Visual Preview</button>
+        </div>
+        <input type="search" id="searchInput" class="search-field" placeholder="Filter by Order ID, SKU, courier, state…">
+      </div>
+
+      <!-- TAB 1: ORDERS, GST & BARCODE VERIFICATION -->
+      <div id="tabInvoices">
+        <div class="scanner-strip">
+          <strong>Packer Scan-to-Verify:</strong>
+          <input type="text" id="scanInput" class="scanner-input mono" placeholder="Scan Order ID or AWB barcode…">
+          <span id="scanStatus" class="scanner-feedback" style="color:var(--ink-muted)">Ready to scan (0 verified)</span>
+        </div>
+
+        <div class="kpi-row" id="invSummaryStrip"></div>
+
+        <div class="toolbar">
+          <div class="btn-group">
+            <button class="btn-export-xlsx" id="dlXlsx">Export GST Workbook (.xlsx)</button>
+            <button class="btn-outline" id="dlCsv">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Pack Status</th>
+                <th>Order Number</th>
+                <th>Invoice Number</th>
+                <th>Courier</th>
+                <th>SKU(s) &amp; Qty</th>
+                <th>Place of Supply</th>
+                <th style="text-align:right">GST</th>
+                <th style="text-align:right">Total</th>
+                <th>Layout</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: PICK LIST -->
+      <div id="tabPick" style="display:none">
+        <div class="toolbar">
+          <div class="btn-group">
+            <button class="btn-export-xlsx" id="dlPickXlsx">Export Pick List (.xlsx)</button>
+            <button class="btn-outline" id="prPick">Print Pick Sheet</button>
+          </div>
+          <span style="color:var(--ink-muted);font-size:12.5px;font-weight:600">Ranked by total unit volume for efficient warehouse picking</span>
+        </div>
+        <div class="table-shell">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>SKU / ASIN</th>
+                <th>Product Description</th>
+                <th style="text-align:right">Total Qty</th>
+                <th style="text-align:right">Orders</th>
+              </tr>
+            </thead>
+            <tbody id="pickRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: STATE & GST INSIGHTS -->
+      <div id="tabAnalytics" style="display:none">
+        <h3 style="font-size:20px;font-weight:800;margin:0 0 4px">Regional Sales &amp; GSTR-1 Distribution</h3>
+        <p style="margin:0 0 18px;color:var(--ink-muted);font-size:13.5px">State-wise gross revenue breakdown based on invoice Place of Supply.</p>
+        <div class="state-list" id="stateBars"></div>
+      </div>
+
+      <!-- TAB 4: VISUAL THUMBNAIL INSPECTOR -->
+      <div id="tabPreview" style="display:none">
+        <div class="toolbar">
+          <span style="color:var(--ink-muted);font-size:13px;font-weight:500">Verify 4&times;6&Prime; crop alignment and single-page invoice merges before printing</span>
+          <div class="btn-group">
+            <button class="btn-outline" id="btnRenderLabels">Preview Labels (First 12)</button>
+            <button class="btn-outline" id="btnRenderInvoices">Preview Invoices (First 12)</button>
+          </div>
+        </div>
+        <div class="thumb-grid" id="previewGrid"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ADMIN CREDENTIAL & DEVICE MANAGER MODAL -->
+<div class="modal-backdrop" id="adminModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">Owner / Admin Controls</span>
+        <h3>Seller Credentials &amp; Single-Device Lock Manager</h3>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-xs" id="btnChangeAdminPin">Change Admin PIN</button>
+        <button class="btn-xs" id="btnCloseAdmin">Close</button>
+      </div>
+    </div>
+
+    <div id="adminPinGate" style="max-width:360px;margin:12px auto 20px">
+      <div class="form-group">
+        <label id="adminPinLabel" for="adminPinInput">Enter Admin PIN</label>
+        <input type="password" id="adminPinInput" class="form-input" placeholder="Enter admin PIN">
+      </div>
+      <div class="auth-err" id="adminPinError"></div>
+      <button class="btn-primary-dark" id="btnVerifyAdminPin" style="width:100%">Unlock Admin Manager</button>
+    </div>
+
+    <div id="adminPanelBody" style="display:none">
+      <form class="admin-create-grid" id="createUserForm">
+        <div>
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px">Username</label>
+          <input type="text" id="newUsername" class="form-input mono" placeholder="e.g. seller_delhi" required>
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px">Password / Key</label>
+          <input type="text" id="newPassword" class="form-input" placeholder="e.g. Pass@2026" required>
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px">Client / Shop Note</label>
+          <input type="text" id="newClientNote" class="form-input" placeholder="e.g. Sharma Traders (Paid)">
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button type="submit" class="btn-primary-warm" style="width:100%;padding:9px 14px">+ Add Seller</button>
+        </div>
+      </form>
+
+      <div class="toolbar">
+        <span style="font-size:12.5px;color:var(--ink-muted)"><strong>Rule:</strong> Each user binds to their first login device. Deactivate unpaid users or reset device lock if they switch PCs.</span>
+        <div class="btn-group">
+          <button class="btn-xs" id="btnExportUsers">Export Users JSON</button>
+        </div>
+      </div>
+
+      <div class="table-shell" style="max-height:340px">
+        <table style="min-width:720px">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Password</th>
+              <th>Client Note</th>
+              <th>Status</th>
+              <th>Bound Device</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminUserRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 <footer>
-    How it tells pages apart: an invoice page contains the text “Tax Invoice/Bill of Supply/Cash Memo”.
-    Every other page is treated as a shipping label (labels are drawn as graphics and carry no such text).
-  </footer>
+  DispatchDesk &mdash; All PDF parsing, cropping, and GST reconciliation happens locally in your browser. Settings persist automatically; active batch data is guarded by an exit prompt.
+</footer>
+
+<iframe id="printFrame"></iframe>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -144,19 +892,408 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 const $ = id => document.getElementById(id);
+
+// ============================================================================
+// SINGLE-DEVICE USER & ADMIN CREDENTIAL SYSTEM
+// ============================================================================
+const STORAGE_USERS_KEY = 'dd_users_v1';
+const STORAGE_ADMIN_PIN_KEY = 'dd_admin_pin_v1';
+const STORAGE_DEVICE_KEY = 'dd_device_id_v1';
+const SESSION_USER_KEY = 'dd_active_session_user';
+
+function getOrCreateDeviceId() {
+  let devId = '';
+  try {
+    devId = localStorage.getItem(STORAGE_DEVICE_KEY) || '';
+    if (!devId) {
+      const rand = crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10);
+      const plat = (navigator.platform || 'WEB').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
+      devId = `DEV-${plat}-${rand.toUpperCase()}`;
+      localStorage.setItem(STORAGE_DEVICE_KEY, devId);
+    }
+  } catch (_) {
+    devId = 'DEV-LOCAL-BROWSER';
+  }
+  return devId;
+}
+
+const DEVICE_ID = getOrCreateDeviceId();
+$('currentDeviceId').textContent = DEVICE_ID;
+
+function loadUsers() {
+  try {
+    const raw = localStorage.getItem(STORAGE_USERS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (_) {}
+  // Default starter seller account so you can test immediately
+  const defaults = [
+    { username: 'seller_demo', password: 'demo123', note: 'Starter Demo Seller', active: true, boundDevice: null }
+  ];
+  saveUsers(defaults);
+  return defaults;
+}
+
+function saveUsers(users) {
+  try { localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users)); } catch (_) {}
+}
+
+let usersList = loadUsers();
+let currentUser = null;
+let adminUnlocked = false;
+
+function setLoggedInState(userObj) {
+  currentUser = userObj;
+  try { sessionStorage.setItem(SESSION_USER_KEY, userObj ? userObj.username : ''); } catch (_) {}
+
+  if (userObj) {
+    $('authGate').style.display = 'none';
+    $('appMain').style.display = 'block';
+    $('userBadge').style.display = 'inline-flex';
+    $('activeUserLabel').textContent = `${userObj.username} (${DEVICE_ID})`;
+    $('btnLogout').style.display = 'inline-block';
+  } else {
+    $('authGate').style.display = 'block';
+    $('appMain').style.display = 'none';
+    $('userBadge').style.display = 'none';
+    $('btnLogout').style.display = 'none';
+  }
+}
+
+// Auto-restore session if still active & allowed on this device
+try {
+  const savedUsername = sessionStorage.getItem(SESSION_USER_KEY);
+  if (savedUsername) {
+    const found = usersList.find(u => u.username.toLowerCase() === savedUsername.toLowerCase());
+    if (found && found.active && (!found.boundDevice || found.boundDevice === DEVICE_ID)) {
+      if (!found.boundDevice) { found.boundDevice = DEVICE_ID; saveUsers(usersList); }
+      setLoggedInState(found);
+    }
+  }
+} catch (_) {}
+
+$('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const uname = $('loginUser').value.trim();
+  const pass = $('loginPass').value;
+  const errEl = $('authError');
+  errEl.style.display = 'none';
+
+  usersList = loadUsers();
+  const user = usersList.find(u => u.username.toLowerCase() === uname.toLowerCase());
+
+  if (!user || user.password !== pass) {
+    errEl.textContent = 'Invalid username or password.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (!user.active) {
+    errEl.textContent = 'This account is DEACTIVATED (payment pending or subscription expired). Contact your admin.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (user.boundDevice && user.boundDevice !== DEVICE_ID) {
+    errEl.textContent = `Single-device lock active: "${user.username}" is already bound to another device (${user.boundDevice}). Ask admin to reset device lock.`;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (!user.boundDevice) {
+    user.boundDevice = DEVICE_ID;
+    saveUsers(usersList);
+  }
+
+  $('loginPass').value = '';
+  setLoggedInState(user);
+});
+
+$('btnLogout').addEventListener('click', () => {
+  if (hasUnsavedBatch && !confirm('Signing out will clear your active batch view. Continue?')) return;
+  hasUnsavedBatch = false;
+  $('result').style.display = 'none';
+  setLoggedInState(null);
+});
+
+// Admin Portal Logic
+function getAdminPin() {
+  try { return localStorage.getItem(STORAGE_ADMIN_PIN_KEY) || ''; } catch (_) { return ''; }
+}
+
+function openAdminModal() {
+  adminUnlocked = false;
+  $('adminModal').classList.add('open');
+  $('adminModal').setAttribute('aria-hidden', 'false');
+  $('adminPinGate').style.display = 'block';
+  $('adminPanelBody').style.display = 'none';
+  $('adminPinInput').value = '';
+  $('adminPinError').style.display = 'none';
+
+  const existingPin = getAdminPin();
+  $('adminPinLabel').textContent = existingPin
+    ? 'Enter your Admin PIN'
+    : 'First-Time Setup: Create a new Admin PIN';
+}
+
+$('btnOpenAdmin').addEventListener('click', openAdminModal);
+$('btnCloseAdmin').addEventListener('click', () => {
+  $('adminModal').classList.remove('open');
+  $('adminModal').setAttribute('aria-hidden', 'true');
+});
+
+$('btnVerifyAdminPin').addEventListener('click', () => {
+  const pinVal = $('adminPinInput').value.trim();
+  const errEl = $('adminPinError');
+  errEl.style.display = 'none';
+
+  if (pinVal.length < 4) {
+    errEl.textContent = 'Please enter at least 4 characters for the Admin PIN.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const savedPin = getAdminPin();
+  if (!savedPin) {
+    try { localStorage.setItem(STORAGE_ADMIN_PIN_KEY, pinVal); } catch (_) {}
+  } else if (pinVal !== savedPin) {
+    errEl.textContent = 'Incorrect Admin PIN.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  adminUnlocked = true;
+  $('adminPinGate').style.display = 'none';
+  $('adminPanelBody').style.display = 'block';
+  renderAdminUsers();
+});
+
+$('btnChangeAdminPin').addEventListener('click', () => {
+  if (!adminUnlocked) return;
+  const nextPin = prompt('Enter a new Admin PIN (minimum 4 characters):');
+  if (nextPin && nextPin.trim().length >= 4) {
+    try { localStorage.setItem(STORAGE_ADMIN_PIN_KEY, nextPin.trim()); } catch (_) {}
+    alert('Admin PIN updated.');
+  }
+});
+
+$('createUserForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!adminUnlocked) return;
+  const uname = $('newUsername').value.trim();
+  const pwd = $('newPassword').value.trim();
+  const note = $('newClientNote').value.trim();
+  if (!uname || !pwd) return;
+
+  usersList = loadUsers();
+  if (usersList.some(u => u.username.toLowerCase() === uname.toLowerCase())) {
+    alert('Username already exists.');
+    return;
+  }
+
+  usersList.push({
+    username: uname,
+    password: pwd,
+    note: note || 'Seller Account',
+    active: true,
+    boundDevice: null
+  });
+  saveUsers(usersList);
+  $('newUsername').value = '';
+  $('newPassword').value = '';
+  $('newClientNote').value = '';
+  renderAdminUsers();
+});
+
+function renderAdminUsers() {
+  usersList = loadUsers();
+  $('adminUserRows').innerHTML = usersList.map((u, idx) => `
+    <tr>
+      <td class="mono"><strong>${esc(u.username)}</strong></td>
+      <td class="mono">${esc(u.password)}</td>
+      <td>${esc(u.note || '—')}</td>
+      <td>${u.active ? '<span class="chip-active">ACTIVE</span>' : '<span class="chip-disabled">DEACTIVATED</span>'}</td>
+      <td class="mono">${u.boundDevice ? esc(u.boundDevice) : '<span style="color:var(--ink-muted)">Unbound (Ready)</span>'}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-xs ${u.active ? 'danger' : 'success'}" onclick="toggleUserActive(${idx})">${u.active ? 'Deactivate' : 'Activate'}</button>
+        <button class="btn-xs" onclick="resetUserDevice(${idx})" ${!u.boundDevice ? 'disabled' : ''}>Reset Device</button>
+        <button class="btn-xs danger" onclick="deleteUser(${idx})">Delete</button>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted)">No seller accounts configured yet.</td></tr>';
+}
+
+window.toggleUserActive = function(idx) {
+  if (!adminUnlocked) return;
+  usersList = loadUsers();
+  usersList[idx].active = !usersList[idx].active;
+  saveUsers(usersList);
+  // If current logged-in user was deactivated, kick them out immediately
+  if (currentUser && currentUser.username === usersList[idx].username && !usersList[idx].active) {
+    setLoggedInState(null);
+  }
+  renderAdminUsers();
+};
+
+window.resetUserDevice = function(idx) {
+  if (!adminUnlocked) return;
+  usersList = loadUsers();
+  usersList[idx].boundDevice = null;
+  saveUsers(usersList);
+  renderAdminUsers();
+};
+
+window.deleteUser = function(idx) {
+  if (!adminUnlocked) return;
+  usersList = loadUsers();
+  const removed = usersList[idx];
+  if (!confirm(`Delete user "${removed.username}"?`)) return;
+  usersList.splice(idx, 1);
+  saveUsers(usersList);
+  if (currentUser && currentUser.username === removed.username) {
+    setLoggedInState(null);
+  }
+  renderAdminUsers();
+};
+
+$('btnExportUsers').addEventListener('click', () => {
+  if (!adminUnlocked) return;
+  const json = JSON.stringify(loadUsers(), null, 2);
+  saveBlob(json, `DispatchDesk_Seller_Credentials_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+});
+
+// ============================================================================
+// CORE LABEL & INVOICE SPLITTER + WAREHOUSE SUITE
+// ============================================================================
 const drop = $('drop'), fileInput = $('file');
-let out = null;           // {labelsBytes, invoicesBytes, baseName}
-let listData = [];        // rows of the invoice list
+
+let out = null;            // { labelsBytes, invoicesBytes, baseName }
+let listData = [];       // order & invoice table rows
+let pickData = [];       // aggregated SKU pick list rows
+let lastFiles = null;    // File[]
+let verifiedOrders = new Set();
+let hasUnsavedBatch = false;
+
+window.addEventListener('beforeunload', e => {
+  if (hasUnsavedBatch) {
+    e.preventDefault();
+    e.returnValue = 'Closing or refreshing this tab will clear your processed labels and invoice batch. Are you sure?';
+    return e.returnValue;
+  }
+});
+
+try {
+  if (localStorage.getItem('dd_merge') !== null) $('optMerge').checked = localStorage.getItem('dd_merge') === 'true';
+  if (localStorage.getItem('dd_crop') !== null) $('optCrop4x6').checked = localStorage.getItem('dd_crop') === 'true';
+  if (localStorage.getItem('dd_multitag') !== null) $('optMultiTag').checked = localStorage.getItem('dd_multitag') === 'true';
+  if (localStorage.getItem('dd_sort') !== null) $('optSort').value = localStorage.getItem('dd_sort');
+  if (localStorage.getItem('dd_stamp') !== null) $('optStamp').checked = localStorage.getItem('dd_stamp') === 'true';
+  if (localStorage.getItem('dd_stampText') !== null) $('optStampText').value = localStorage.getItem('dd_stampText');
+} catch (_) {}
+
+function savePrefs() {
+  try {
+    localStorage.setItem('dd_merge', $('optMerge').checked);
+    localStorage.setItem('dd_crop', $('optCrop4x6').checked);
+    localStorage.setItem('dd_multitag', $('optMultiTag').checked);
+    localStorage.setItem('dd_sort', $('optSort').value);
+    localStorage.setItem('dd_stamp', $('optStamp').checked);
+    localStorage.setItem('dd_stampText', $('optStampText').value);
+  } catch (_) {}
+}
+
+$('btnClearSession').addEventListener('click', () => {
+  if (hasUnsavedBatch && !confirm('Clear the active batch? Your saved preferences will remain intact.')) return;
+  hasUnsavedBatch = false;
+  out = null;
+  listData = [];
+  pickData = [];
+  lastFiles = null;
+  verifiedOrders.clear();
+  fileInput.value = '';
+  $('result').style.display = 'none';
+  $('status').textContent = 'Batch cleared. Your preferences remain saved.';
+});
 
 drop.addEventListener('click', () => fileInput.click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
 ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) handle(fileInput.files[0]); });
-$('optMerge').addEventListener('change', () => { if (lastFile) handle(lastFile); });
+drop.addEventListener('drop', e => {
+  const files = Array.from(e.dataTransfer.files || []).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+  if (files.length) handleFiles(files);
+});
+fileInput.addEventListener('change', () => {
+  const files = Array.from(fileInput.files || []);
+  if (files.length) handleFiles(files);
+});
 
-let lastFile = null;
+['optMerge', 'optCrop4x6', 'optMultiTag', 'optSort', 'optStamp'].forEach(id => {
+  $(id).addEventListener('change', () => { savePrefs(); if (lastFiles) handleFiles(lastFiles); });
+});
+$('optStampText').addEventListener('change', () => { savePrefs(); if (lastFiles && $('optStamp').checked) handleFiles(lastFiles); });
+
+function activateTab(tabId) {
+  document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  $('tabInvoices').style.display = tabId === 'tabInvoices' ? 'block' : 'none';
+  $('tabPick').style.display = tabId === 'tabPick' ? 'block' : 'none';
+  $('tabAnalytics').style.display = tabId === 'tabAnalytics' ? 'block' : 'none';
+  $('tabPreview').style.display = tabId === 'tabPreview' ? 'block' : 'none';
+  try { localStorage.setItem('dd_activeTab', tabId); } catch (_) {}
+  if (tabId === 'tabPreview' && !$('previewGrid').children.length && out?.labelsBytes) {
+    renderThumbnails(out.labelsBytes, 'Label');
+  }
+}
+
+document.querySelectorAll('.seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+});
+
+try {
+  const savedTab = localStorage.getItem('dd_activeTab');
+  if (savedTab && $(savedTab)) activateTab(savedTab);
+} catch (_) {}
+
+$('searchInput').addEventListener('input', () => renderTables($('searchInput').value.trim().toLowerCase()));
+
+function beep(ok) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = ok ? 920 : 220;
+    osc.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, ok ? 110 : 280);
+  } catch (_) {}
+}
+
+$('scanInput').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const code = $('scanInput').value.trim();
+  $('scanInput').value = '';
+  if (!code) return;
+
+  const match = listData.find(r => r.order === code || r.invoice === code || (r.awb && r.awb === code));
+  if (!match) {
+    beep(false);
+    $('scanStatus').style.color = 'var(--crimson)';
+    $('scanStatus').textContent = `Not found in batch: "${code}"`;
+    return;
+  }
+  if (verifiedOrders.has(match.order)) {
+    beep(false);
+    $('scanStatus').style.color = 'var(--crimson)';
+    $('scanStatus').textContent = `DUPLICATE SCAN — Order ${match.order} already verified.`;
+    return;
+  }
+  verifiedOrders.add(match.order);
+  try { sessionStorage.setItem('dd_verified_' + out.baseName, JSON.stringify([...verifiedOrders])); } catch (_) {}
+  beep(true);
+  $('scanStatus').style.color = 'var(--forest)';
+  $('scanStatus').textContent = `Verified ${match.order} (${verifiedOrders.size} of ${listData.length} packed)`;
+  renderTables($('searchInput').value.trim().toLowerCase());
+});
 
 function setStatus(msg, pct) {
   $('status').textContent = msg;
@@ -168,7 +1305,56 @@ function setStatus(msg, pct) {
 
 const INVOICE_RE = /Tax\s*Invoice\s*\/\s*Bill\s*of\s*Supply\s*\/\s*Cash\s*Memo/i;
 
-async function analyse(buf) {
+function detectCourier(text) {
+  if (/\bATS\b|Amazon\s*Transportation/i.test(text)) return 'ATS';
+  if (/Delhivery/i.test(text)) return 'Delhivery';
+  if (/Blue\s*Dart/i.test(text)) return 'BlueDart';
+  if (/Ecom\s*Express/i.test(text)) return 'Ecom Express';
+  if (/Xpressbees/i.test(text)) return 'Xpressbees';
+  if (/Shadowfax/i.test(text)) return 'Shadowfax';
+  if (/India\s*Post/i.test(text)) return 'India Post';
+  return 'Standard';
+}
+
+function extractFinancialsAndItems(text) {
+  const orderDate = (text.match(/Order Date:\s*([\d./-]+)/i) || [])[1] || '';
+  const state = (text.match(/Place of supply:\s*([A-Z\s&]+?)(?=\s+Place of delivery|\s+Invoice|\s+State\/UT|$)/i) || [])[1]?.trim() || 'Unknown';
+
+  let totalAmt = 0, taxAmt = 0;
+  const totalsBlock = text.match(/TOTAL:\s*(?:₹|Rs\.?|INR)?\s*([\d,]+\.\d{2})\s*(?:₹|Rs\.?|INR)?\s*([\d,]+\.\d{2})?/i);
+  if (totalsBlock) {
+    const n1 = parseFloat(totalsBlock[1].replace(/,/g, '')) || 0;
+    const n2 = totalsBlock[2] ? (parseFloat(totalsBlock[2].replace(/,/g, '')) || 0) : 0;
+    if (n2 > 0) {
+      taxAmt = Math.min(n1, n2);
+      totalAmt = Math.max(n1, n2);
+    } else {
+      totalAmt = n1;
+    }
+  }
+
+  const items = [];
+  const itemRegex = /\b([A-Z0-9]{10})\s*\(\s*([^)]+?)\s*\).*?(?:₹|Rs\.?)\s*[\d,]+\.\d{2}\s+(\d+)\s+(?:₹|Rs\.?)\s*[\d,]+\.\d{2}/g;
+  let m;
+  while ((m = itemRegex.exec(text)) !== null) {
+    const asin = m[1];
+    const sku = m[2].trim();
+    const qty = parseInt(m[3], 10) || 1;
+    const before = text.slice(Math.max(0, m.index - 85), m.index).replace(/^.*?\b\d+\s+/, '').trim();
+    items.push({ key: sku || asin, asin, sku, title: before || asin, qty });
+  }
+
+  if (!items.length) {
+    const qtyFallback = text.match(/\bHSN:\d+\s+(?:₹|Rs\.?)\s*[\d,]+\.\d{2}\s+(\d+)\s+/i);
+    if (qtyFallback) {
+      items.push({ key: 'UNPARSED-SKU', asin: '', sku: 'General Item', title: 'See invoice PDF for item details', qty: parseInt(qtyFallback[1], 10) || 1 });
+    }
+  }
+
+  return { orderDate, state, taxAmt, totalAmt, items };
+}
+
+async function analyseBuffer(buf, fileIndex, fileName, progressBase, progressSpan) {
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
@@ -181,175 +1367,587 @@ async function analyse(buf) {
     const find = needle => items.find(it => it.str.includes(needle));
     const sig = find('Authorized Signatory') || find('Authorised Signatory');
     const rev = find('Whether tax');
+
+    const orderMatch = (text.match(/(?:Order Number:|Order ID:?)\s*([\d-]{10,})/i) || text.match(/\b(\d{3}-\d{7}-\d{7})\b/) || [])[1] || '';
+    const awbMatch = (text.match(/(?:AWB|Tracking\s*ID|Waybill)[:\s#]*([A-Z0-9]{8,20})/i) || [])[1] || '';
+    const courier = detectCourier(text);
+    const meta = isInvoice ? extractFinancialsAndItems(text) : { orderDate: '', state: '', taxAmt: 0, totalAmt: 0, items: [] };
+
     pages.push({
+      fileIndex,
+      fileName,
       index: i - 1,
+      globalPageNum: 0,
       isInvoice,
       pageNo: pn ? +pn[1] : 1,
       pageOf: pn ? +pn[2] : 1,
       textLen: text.length,
-      order: (text.match(/Order Number:\s*([\d-]+)/i) || [])[1] || '',
-      invoice: (text.match(/Invoice Number\s*:\s*([A-Z]+-\d+)/i) || [])[1] || '',
+      order: orderMatch,
+      awb: awbMatch,
+      courier,
+      invoice: (text.match(/Invoice Number\s*:\s*([A-Z0-9/-]+)/i) || [])[1] || '',
+      orderDate: meta.orderDate,
+      state: meta.state,
+      taxAmt: meta.taxAmt,
+      totalAmt: meta.totalAmt,
+      lineItems: meta.items,
       sigY: sig ? sig.transform[5] : null,
       revY: rev ? rev.transform[5] : null,
       revH: rev ? (rev.height || 10) : null
     });
-    setStatus('Reading page ' + i + ' of ' + pdf.numPages + '…', Math.round(i / pdf.numPages * 60));
+
+    const pct = Math.round(progressBase + (i / pdf.numPages) * progressSpan);
+    setStatus(`Parsing ${fileName} (page ${i} of ${pdf.numPages})…`, pct);
   }
   return pages;
 }
 
-async function handle(file) {
-  lastFile = file;
+async function handleFiles(files) {
+  lastFiles = files;
+  $('previewGrid').innerHTML = '';
   $('result').style.display = 'none';
+
   try {
-    setStatus('Opening ' + file.name + '…', 2);
-    const buf = await file.arrayBuffer();
-    const pages = await analyse(buf);
     const merge = $('optMerge').checked;
+    const crop4x6 = $('optCrop4x6').checked;
+    const multiTag = $('optMultiTag').checked;
+    const sortMode = $('optSort').value;
+    const doStamp = $('optStamp').checked;
+    const stampText = $('optStampText').value.trim();
 
-    // group pages
-    const labelIdx = [];
-    const invoices = [];   // {pages:[idx], merged:bool, order, invoice, cont:{...}}
-    pages.forEach(p => {
-      if (!p.isInvoice) { labelIdx.push(p.index); return; }
-      const prev = invoices[invoices.length - 1];
-      const isCont = p.pageNo > 1 && prev && !prev.cont && !prev.extra.length;
-      if (isCont) {
-        // a continuation page that holds only the "reverse charge" line can be folded back
-        const tiny = p.revY != null && p.textLen < 700;
-        if (merge && tiny && prev.first.sigY != null) { prev.cont = p; return; }
-        prev.extra.push(p); return;
-      }
-      invoices.push({ first: p, cont: null, extra: [], order: p.order, invoice: p.invoice });
-    });
-
-    setStatus('Building PDFs…', 70);
-    const { PDFDocument } = PDFLib;
-    const src = await PDFDocument.load(buf, { ignoreEncryption: true });
-
-    const labelsDoc = await PDFDocument.create();
-    if (labelIdx.length) {
-      const cp = await labelsDoc.copyPages(src, labelIdx);
-      cp.forEach(p => labelsDoc.addPage(p));
+    const buffers = [];
+    const allPages = [];
+    for (let fIdx = 0; fIdx < files.length; fIdx++) {
+      setStatus(`Opening ${files[fIdx].name}…`, Math.round((fIdx / files.length) * 10));
+      const buf = await files[fIdx].arrayBuffer();
+      buffers.push(buf);
+      const span = 55 / files.length;
+      const base = 10 + fIdx * span;
+      const pages = await analyseBuffer(buf, fIdx, files[fIdx].name, base, span);
+      allPages.push(...pages);
     }
 
+    allPages.forEach((p, idx) => { p.globalPageNum = idx + 1; });
+
+    const rawLabels = [];
+    const invoices = [];
+
+    allPages.forEach(p => {
+      if (!p.isInvoice) {
+        rawLabels.push(p);
+        return;
+      }
+      const prev = invoices[invoices.length - 1];
+      const isCont = p.pageNo > 1 && prev && prev.first.fileIndex === p.fileIndex && !prev.cont && !prev.extra.length;
+      if (isCont) {
+        const tiny = p.revY != null && p.textLen < 700;
+        if (merge && tiny && prev.first.sigY != null) {
+          prev.cont = p;
+          if (!prev.first.totalAmt && p.totalAmt) {
+            prev.first.totalAmt = p.totalAmt;
+            prev.first.taxAmt = p.taxAmt;
+          }
+          return;
+        }
+        prev.extra.push(p);
+        if (!prev.first.totalAmt && p.totalAmt) {
+          prev.first.totalAmt = p.totalAmt;
+          prev.first.taxAmt = p.taxAmt;
+        }
+        return;
+      }
+      invoices.push({ first: p, cont: null, extra: [] });
+    });
+
+    const usedLabelIndices = new Set();
+    const pairs = invoices.map((inv, idx) => {
+      let matchedLabel = null;
+      if (inv.first.order) {
+        const foundIdx = rawLabels.findIndex((lbl, lIdx) => !usedLabelIndices.has(lIdx) && lbl.order === inv.first.order);
+        if (foundIdx !== -1) {
+          usedLabelIndices.add(foundIdx);
+          matchedLabel = rawLabels[foundIdx];
+        }
+      }
+      if (!matchedLabel && idx < rawLabels.length && !usedLabelIndices.has(idx)) {
+        usedLabelIndices.add(idx);
+        matchedLabel = rawLabels[idx];
+      }
+      const allItems = [...inv.first.lineItems, ...inv.extra.flatMap(e => e.lineItems)];
+      const totalUnits = allItems.reduce((s, it) => s + it.qty, 0) || 1;
+      const primarySku = allItems[0]?.sku || 'ZZZ';
+      const courier = (matchedLabel && matchedLabel.courier !== 'Standard') ? matchedLabel.courier : inv.first.courier;
+      return { inv, label: matchedLabel, primarySku, courier, totalUnits };
+    });
+
+    const orphanLabels = rawLabels.filter((_, idx) => !usedLabelIndices.has(idx)).map(lbl => ({
+      inv: null, label: lbl, primarySku: 'ZZZ', courier: lbl.courier, totalUnits: 1
+    }));
+
+    if (sortMode === 'sku') {
+      pairs.sort((a, b) => a.primarySku.localeCompare(b.primarySku));
+    } else if (sortMode === 'courier') {
+      pairs.sort((a, b) => a.courier.localeCompare(b.courier));
+    } else if (sortMode === 'qty') {
+      pairs.sort((a, b) => b.totalUnits - a.totalUnits);
+    }
+
+    setStatus('Building synchronized PDFs…', 72);
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const srcDocs = [];
+    for (const buf of buffers) {
+      srcDocs.push(await PDFDocument.load(buf, { ignoreEncryption: true }));
+    }
+
+    const labelsDoc = await PDFDocument.create();
     const invDoc = await PDFDocument.create();
+    const fontBold = await labelsDoc.embedFont(StandardFonts.HelveticaBold);
+
+    const allLabelPairs = [...pairs.filter(p => p.label), ...orphanLabels];
+
+    for (const pair of allLabelPairs) {
+      const lbl = pair.label;
+      const [copiedPage] = await labelsDoc.copyPages(srcDocs[lbl.fileIndex], [lbl.index]);
+      let { width, height } = copiedPage.getSize();
+      let cropLeft = 0, cropBottom = 0;
+
+      if (crop4x6 && width > 420 && height > 600) {
+        const cropW = 288;
+        const cropH = 432;
+        cropLeft = Math.max(0, (width - cropW) / 2);
+        cropBottom = Math.max(0, height - cropH - 28);
+        copiedPage.setCropBox(cropLeft, cropBottom, cropW, cropH);
+        copiedPage.setMediaBox(cropLeft, cropBottom, cropW, cropH);
+        width = cropW;
+        height = cropH;
+      }
+
+      if (multiTag && pair.totalUnits > 1) {
+        const alertStr = `MULTI-QTY: ${pair.totalUnits} UNITS`;
+        const boxW = 98, boxH = 15;
+        const bx = cropLeft + width - boxW - 10;
+        const by = cropBottom + height - boxH - 10;
+        copiedPage.drawRectangle({ x: bx, y: by, width: boxW, height: boxH, color: rgb(0.78, 0.35, 0.19) });
+        copiedPage.drawText(alertStr, { x: bx + 6, y: by + 4.5, size: 7.5, font: fontBold, color: rgb(1, 1, 1) });
+      }
+
+      if (doStamp && stampText) {
+        const textWidth = fontBold.widthOfTextAtSize(stampText, 7.5);
+        const xPos = cropLeft + Math.max(8, (width - textWidth) / 2);
+        const yPos = cropBottom + 6;
+        copiedPage.drawText(stampText, {
+          x: xPos,
+          y: yPos,
+          size: 7.5,
+          font: fontBold,
+          color: rgb(0.15, 0.15, 0.15)
+        });
+      }
+
+      labelsDoc.addPage(copiedPage);
+    }
+
     let mergedCount = 0, keptSplit = 0;
-    for (const g of invoices) {
-      const [pg] = await invDoc.copyPages(src, [g.first.index]);
+    const sortedInvoices = pairs.map(p => ({
+      ...p.inv,
+      resolvedCourier: p.courier,
+      resolvedAwb: p.label?.awb || p.inv.first.awb,
+      totalUnits: p.totalUnits
+    }));
+
+    for (const g of sortedInvoices) {
+      const srcDoc = srcDocs[g.first.fileIndex];
+      const [pg] = await invDoc.copyPages(srcDoc, [g.first.index]);
       const page = invDoc.addPage(pg);
+
       if (g.cont) {
-        const srcPage = src.getPage(g.cont.index);
+        const srcPage = srcDoc.getPage(g.cont.index);
         const { width } = srcPage.getSize();
         const y = g.cont.revY, h = g.cont.revH;
         const box = { left: 0, right: width, bottom: y - 5, top: y + h + 3 };
         const emb = await invDoc.embedPage(srcPage, box);
-        // normal invoices place this line ~15pt under "Authorized Signatory"
         const targetBaseline = g.first.sigY - 15;
         page.drawPage(emb, { x: 0, y: targetBaseline - 5 });
         mergedCount++;
       }
+
       for (const e of g.extra) {
-        const [ep] = await invDoc.copyPages(src, [e.index]);
+        const [ep] = await invDoc.copyPages(srcDoc, [e.index]);
         invDoc.addPage(ep);
         keptSplit++;
       }
     }
 
-    setStatus('Saving…', 90);
-    const labelsBytes = labelIdx.length ? await labelsDoc.save() : null;
-    const invoicesBytes = invoices.length ? await invDoc.save() : null;
-    const baseName = file.name.replace(/\.pdf$/i, '');
-    out = { labelsBytes, invoicesBytes, baseName };
+    setStatus('Finalizing files…', 92);
+    const labelsBytes = allLabelPairs.length ? await labelsDoc.save() : null;
+    const invoicesBytes = sortedInvoices.length ? await invDoc.save() : null;
 
-    render(pages, labelIdx.length, invoices, invDoc.getPageCount(), mergedCount, keptSplit);
-    setStatus('Done. ' + pages.length + ' pages read.', null);
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const baseName = files.length === 1
+      ? files[0].name.replace(/\.pdf$/i, '')
+      : `DispatchDesk_Batch_${dateStamp}_(${sortedInvoices.length}_orders)`;
+
+    out = { labelsBytes, invoicesBytes, baseName };
+    hasUnsavedBatch = true;
+
+    try {
+      const cachedScans = sessionStorage.getItem('dd_verified_' + baseName);
+      if (cachedScans) verifiedOrders = new Set(JSON.parse(cachedScans));
+    } catch (_) {}
+
+    render(allLabelPairs.length, sortedInvoices, invDoc.getPageCount(), mergedCount, keptSplit, crop4x6, sortMode, files.length, pairs);
+    setStatus(`Completed — Processed ${allPages.length} pages across ${files.length} file${files.length > 1 ? 's' : ''}.`, null);
   } catch (err) {
     console.error(err);
-    setStatus('Could not read this file: ' + (err && err.message ? err.message : err) + '. Check that it is an unprotected PDF.', null);
+    setStatus('Unable to read PDF(s): ' + (err && err.message ? err.message : err) + '. Verify files are unprotected.', null);
   }
 }
 
-function render(pages, nLabels, invoices, nInvPages, merged, keptSplit) {
+function render(nLabels, invoices, nInvPages, merged, keptSplit, crop4x6, sortMode, fileCount, pairs) {
   $('nLabels').textContent = nLabels;
+  $('labelSizePill').textContent = crop4x6 ? '4\u00D76\u2033 Thermal' : 'Original Size';
+  $('labelSub').textContent = sortMode !== 'orig' ? `sorted by ${sortMode.toUpperCase()}` : 'pages formatted for thermal or A4 print';
+
   $('nInvoices').textContent = invoices.length;
-  $('invNote').textContent = 'invoices on ' + nInvPages + ' page' + (nInvPages === 1 ? '' : 's');
+  $('invNote').textContent = `invoices across ${nInvPages} page${nInvPages === 1 ? '' : 's'}`;
   $('dlLabels').disabled = !out.labelsBytes;
+  $('prLabels').disabled = !out.labelsBytes;
   $('dlInvoices').disabled = !out.invoicesBytes;
+  $('prInvoices').disabled = !out.invoicesBytes;
 
   const notes = [];
-  if (nLabels !== invoices.length) {
-    notes.push('<div class="note warn">Labels (' + nLabels + ') and invoices (' + invoices.length +
-      ') do not match. Check the source file for a missing page before you print.</div>');
-  } else {
-    notes.push('<div class="note ok">Labels and invoices match: ' + nLabels + ' of each.</div>');
+  if (fileCount > 1) {
+    notes.push(`<div class="banner ok">Merged <strong>${fileCount} PDF files</strong> into one unified dispatch batch.</div>`);
   }
-  if (merged) notes.push('<div class="note ok">' + merged + ' invoice' + (merged > 1 ? 's' : '') +
-    ' that ran onto a second page ' + (merged > 1 ? 'were' : 'was') + ' folded back onto one page.</div>');
-  if (keptSplit) notes.push('<div class="note warn">' + keptSplit + ' continuation page' + (keptSplit > 1 ? 's' : '') +
-    ' carry real content and stay as separate pages.</div>');
+  const missingLabels = pairs.filter(p => !p.label && p.inv.first.order).map(p => p.inv.first.order);
+  if (nLabels !== invoices.length) {
+    const missingDetail = missingLabels.length
+      ? ` Missing label for Order ID(s): <strong>${missingLabels.slice(0, 5).join(', ')}</strong>.`
+      : '';
+    notes.push(`<div class="banner warn">Count discrepancy: <strong>${nLabels}</strong> labels vs <strong>${invoices.length}</strong> invoices.${missingDetail} Review before printing.</div>`);
+  } else {
+    notes.push(`<div class="banner ok">Verified 1-to-1 match: <strong>${nLabels}</strong> shipping labels paired with <strong>${invoices.length}</strong> invoices.</div>`);
+  }
+  if (merged) {
+    notes.push(`<div class="banner ok">${merged} spillover invoice${merged > 1 ? 's' : ''} compressed onto 1 page (saved ${merged} sheet${merged > 1 ? 's' : ''}).</div>`);
+  }
+  if (keptSplit) {
+    notes.push(`<div class="banner warn">${keptSplit} multi-item invoice continuation${keptSplit > 1 ? 's' : ''} preserved as additional pages.</div>`);
+  }
   $('notes').innerHTML = notes.join('');
 
+  let grandTotal = 0, grandTax = 0, multiOrderCount = 0;
+  const skuMap = new Map();
+  const stateMap = new Map();
+
   listData = invoices.map((g, i) => {
-    const pgs = [g.first.index + 1].concat(g.cont ? [g.cont.index + 1] : [], g.extra.map(e => e.index + 1));
-    const tag = g.cont ? 'merged to 1 page' : (g.extra.length ? 'kept as ' + (1 + g.extra.length) + ' pages' : '');
-    return { n: i + 1, order: g.order, invoice: g.invoice, pages: pgs.join(', '), status: tag };
+    const f = g.first;
+    grandTotal += f.totalAmt || 0;
+    grandTax += f.taxAmt || 0;
+    if (g.totalUnits > 1) multiOrderCount++;
+
+    const stName = f.state || 'Unknown';
+    const stObj = stateMap.get(stName) || { state: stName, orders: 0, sales: 0, tax: 0 };
+    stObj.orders += 1;
+    stObj.sales += f.totalAmt || 0;
+    stObj.tax += f.taxAmt || 0;
+    stateMap.set(stName, stObj);
+
+    const allLineItems = [...f.lineItems, ...g.extra.flatMap(e => e.lineItems)];
+    const seenInOrder = new Set();
+    for (const item of allLineItems) {
+      const existing = skuMap.get(item.key) || { sku: item.sku, title: item.title, qty: 0, orders: 0 };
+      existing.qty += item.qty;
+      if (!seenInOrder.has(item.key)) {
+        existing.orders += 1;
+        seenInOrder.add(item.key);
+      }
+      skuMap.set(item.key, existing);
+    }
+
+    const skuSummary = allLineItems.map(it => `${it.sku} (\u00D7${it.qty})`).join(', ') || '\u2014';
+    const tag = g.cont ? 'merged 1p' : (g.extra.length ? `${1 + g.extra.length} pages` : '1 page');
+
+    return {
+      n: i + 1,
+      order: f.order,
+      awb: g.resolvedAwb,
+      invoice: f.invoice,
+      courier: g.resolvedCourier,
+      skus: skuSummary,
+      totalUnits: g.totalUnits,
+      date: f.orderDate,
+      state: stName,
+      tax: f.taxAmt,
+      total: f.totalAmt,
+      status: tag
+    };
   });
-  $('rows').innerHTML = listData.map(r =>
-    '<tr><td>' + r.n + '</td><td>' + esc(r.order) + '</td><td>' + esc(r.invoice) +
-    '</td><td>' + esc(r.pages) + '</td><td class="tag">' + r.status + '</td></tr>').join('');
+
+  pickData = Array.from(skuMap.values())
+    .sort((a, b) => b.qty - a.qty)
+    .map((item, idx) => ({ n: idx + 1, ...item }));
+
+  $('invTotalPill').textContent = '\u20B9' + grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  $('btnTabInv').textContent = `Orders & GST (${listData.length})`;
+  $('btnTabPick').textContent = `Pick List (${pickData.length} SKUs)`;
+
+  const totalUnits = pickData.reduce((acc, r) => acc + r.qty, 0);
+  const aov = listData.length ? (grandTotal / listData.length) : 0;
+
+  $('invSummaryStrip').innerHTML = `
+    <div class="kpi-box"><span>Total Orders</span><strong>${listData.length}</strong></div>
+    <div class="kpi-box"><span>Total Units</span><strong>${totalUnits} (${multiOrderCount} multi)</strong></div>
+    <div class="kpi-box"><span>Avg Order Value</span><strong>\u20B9${aov.toFixed(0)}</strong></div>
+    <div class="kpi-box"><span>Total GST</span><strong>\u20B9${grandTax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+    <div class="kpi-box revenue"><span>Gross Revenue</span><strong>\u20B9${grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+  `;
+
+  const sortedStates = Array.from(stateMap.values()).sort((a, b) => b.sales - a.sales);
+  const maxSale = sortedStates[0]?.sales || 1;
+  $('stateBars').innerHTML = sortedStates.map(s => {
+    const pct = Math.max(4, Math.round((s.sales / maxSale) * 100));
+    return `
+      <div class="state-item">
+        <div><strong>${esc(s.state)}</strong> <span style="color:var(--ink-muted);font-size:12px">(${s.orders})</span></div>
+        <div class="bar-bg"><div class="bar-val" style="width:${pct}%"></div></div>
+        <div style="text-align:right;font-weight:700">\u20B9${s.sales.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+      </div>
+    `;
+  }).join('') || '<p style="color:var(--ink-muted)">No state data extracted.</p>';
+
+  $('scanStatus').style.color = 'var(--ink-muted)';
+  $('scanStatus').textContent = `Ready to scan (${verifiedOrders.size} of ${listData.length} packed)`;
+  $('searchInput').value = '';
+  renderTables('');
   $('result').style.display = 'block';
 }
 
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function renderTables(query) {
+  const filteredInv = !query ? listData : listData.filter(r =>
+    r.order.toLowerCase().includes(query) ||
+    r.invoice.toLowerCase().includes(query) ||
+    r.courier.toLowerCase().includes(query) ||
+    r.skus.toLowerCase().includes(query) ||
+    r.state.toLowerCase().includes(query)
+  );
 
-function save(bytes, name) {
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  $('rows').innerHTML = filteredInv.map(r => {
+    const isVer = verifiedOrders.has(r.order);
+    const multiBadge = r.totalUnits > 1 ? `<span class="chip-multi">\u00D7${r.totalUnits} UNITS</span>` : '';
+    return `
+      <tr class="${isVer ? 'verified-row' : ''}">
+        <td>${r.n}</td>
+        <td>${isVer ? '<span class="chip-ver">VERIFIED</span>' : '<span class="chip-pend">Pending</span>'}</td>
+        <td class="mono"><strong>${esc(r.order)}</strong></td>
+        <td class="mono">${esc(r.invoice)}</td>
+        <td><span class="chip-courier">${esc(r.courier)}</span></td>
+        <td class="wrap">${esc(r.skus)}${multiBadge}</td>
+        <td>${esc(r.state)}</td>
+        <td class="num">${r.tax ? '\u20B9' + r.tax.toFixed(2) : '\u2014'}</td>
+        <td class="num"><strong>${r.total ? '\u20B9' + r.total.toFixed(2) : '\u2014'}</strong></td>
+        <td class="tag">${esc(r.status)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const filteredPick = !query ? pickData : pickData.filter(r =>
+    r.sku.toLowerCase().includes(query) ||
+    r.title.toLowerCase().includes(query)
+  );
+
+  $('pickRows').innerHTML = filteredPick.map(r => `
+    <tr>
+      <td>${r.n}</td>
+      <td class="mono"><strong>${esc(r.sku)}</strong></td>
+      <td class="wrap">${esc(r.title)}</td>
+      <td class="num"><strong>${r.qty}</strong></td>
+      <td class="num">${r.orders}</td>
+    </tr>
+  `).join('');
+}
+
+async function renderThumbnails(pdfBytes, labelPrefix) {
+  const grid = $('previewGrid');
+  grid.innerHTML = '<p style="color:var(--ink-muted)">Rendering preview thumbnails…</p>';
+  if (!pdfBytes) { grid.innerHTML = '<p>No pages to preview.</p>'; return; }
+
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(pdfBytes.slice(0)) }).promise;
+  const maxShow = Math.min(pdf.numPages, 12);
+  grid.innerHTML = '';
+
+  for (let i = 1; i <= maxShow; i++) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 0.45 });
+    const card = document.createElement('div');
+    card.className = 'thumb-item';
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport }).promise;
+
+    const meta = document.createElement('div');
+    meta.className = 'thumb-caption';
+    meta.textContent = `${labelPrefix} #${i}`;
+    card.appendChild(canvas);
+    card.appendChild(meta);
+    grid.appendChild(card);
+  }
+}
+
+$('btnRenderLabels').addEventListener('click', () => out?.labelsBytes && renderThumbnails(out.labelsBytes, 'Label'));
+$('btnRenderInvoices').addEventListener('click', () => out?.invoicesBytes && renderThumbnails(out.invoicesBytes, 'Invoice'));
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function saveBlob(bytes, name, mime = 'application/pdf') {
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
   const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-$('dlLabels').addEventListener('click', () => out && out.labelsBytes && save(out.labelsBytes, out.baseName + '_labels.pdf'));
-$('dlInvoices').addEventListener('click', () => out && out.invoicesBytes && save(out.invoicesBytes, out.baseName + '_invoices.pdf'));
+function printPdfBytes(bytes) {
+  if (!bytes) return;
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const frame = $('printFrame');
+  frame.onload = () => {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch (e) {
+      window.open(url, '_blank');
+    }
+  };
+  frame.src = url;
+}
+
+$('dlLabels').addEventListener('click', () => out?.labelsBytes && saveBlob(out.labelsBytes, out.baseName + '_labels.pdf'));
+$('prLabels').addEventListener('click', () => out?.labelsBytes && printPdfBytes(out.labelsBytes));
+
+$('dlInvoices').addEventListener('click', () => out?.invoicesBytes && saveBlob(out.invoicesBytes, out.baseName + '_invoices.pdf'));
+$('prInvoices').addEventListener('click', () => out?.invoicesBytes && printPdfBytes(out.invoicesBytes));
+
 $('dlBoth').addEventListener('click', () => {
   if (!out) return;
-  if (out.labelsBytes) save(out.labelsBytes, out.baseName + '_labels.pdf');
-  if (out.invoicesBytes) setTimeout(() => save(out.invoicesBytes, out.baseName + '_invoices.pdf'), 400);
+  if (out.labelsBytes) saveBlob(out.labelsBytes, out.baseName + '_labels.pdf');
+  if (out.invoicesBytes) setTimeout(() => saveBlob(out.invoicesBytes, out.baseName + '_invoices.pdf'), 400);
 });
 
-const HEAD = ['#', 'Order number', 'Invoice', 'Source pages', 'Status'];
+$('prManifest').addEventListener('click', () => {
+  if (!listData.length) return;
+  const grouped = {};
+  listData.forEach(r => {
+    const c = r.courier || 'Standard';
+    if (!grouped[c]) grouped[c] = [];
+    grouped[c].push(r);
+  });
 
-function listRows() {
-  return listData.map(r => [r.n, r.order, r.invoice, r.pages, r.status]);
+  const sectionsHtml = Object.entries(grouped).map(([courier, orders]) => {
+    const rows = orders.map((o, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${esc(o.order)}</strong></td>
+        <td>${esc(o.invoice)}</td>
+        <td>${esc(o.awb || '\u2014')}</td>
+        <td>${esc(o.skus)}</td>
+        <td style="text-align:center">&#9744;</td>
+      </tr>
+    `).join('');
+    return `
+      <h3>Courier Partner: ${esc(courier)} (${orders.length} Packages)</h3>
+      <table>
+        <thead><tr><th>#</th><th>Order ID</th><th>Invoice #</th><th>AWB / Tracking</th><th>Items</th><th>Handed Over</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="sig-box">
+        <div><strong>Pickup Agent Name:</strong> _______________________</div>
+        <div><strong>Agent Signature &amp; Phone:</strong> ___________________</div>
+        <div><strong>Time:</strong> __________</div>
+      </div>
+    `;
+  }).join('<hr style="margin:24px 0;border:1px dashed #999">');
+
+  const win = window.open('', '_blank', 'width=860,height=650');
+  win.document.write(`
+    <html><head><title>Courier Handover Manifest</title>
+    <style>
+      body{font-family:Arial,sans-serif;padding:24px;color:#111}
+      h2{margin:0 0 4px}
+      table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+      th,td{border:1px solid #888;padding:6px 8px;text-align:left}
+      th{background:#f7f5f0}
+      .sig-box{display:flex;justify-content:space-between;margin-top:16px;padding:12px;border:1px solid #888;background:#fbfaf7;font-size:12px}
+    </style></head><body>
+    <h2>Courier Pickup Handover Manifest</h2>
+    <p style="font-size:13px;color:#444">Batch: <strong>${esc(out.baseName)}</strong> | Date: ${new Date().toLocaleDateString()} | Total Packages: <strong>${listData.length}</strong></p>
+    ${sectionsHtml}
+    <script>window.onload=()=>{window.print();}<\/script>
+    </body></html>
+  `);
+  win.document.close();
+});
+
+const INV_HEAD = ['#', 'Order Number', 'Invoice Number', 'Courier', 'SKUs', 'Units', 'Order Date', 'Place of Supply', 'Tax Amount', 'Total Amount', 'Status'];
+function invRows() {
+  return listData.map(r => [r.n, r.order, r.invoice, r.courier, r.skus, r.totalUnits, r.date, r.state, r.tax, r.total, r.status]);
 }
 
 $('dlXlsx').addEventListener('click', () => {
   if (!out || !listData.length) return;
-  const ws = XLSX.utils.aoa_to_sheet([HEAD].concat(listRows()));
-  ws['!cols'] = [{ wch: 5 }, { wch: 24 }, { wch: 12 }, { wch: 14 }, { wch: 18 }];
+  const ws = XLSX.utils.aoa_to_sheet([INV_HEAD, ...invRows()]);
+  ws['!cols'] = [{ wch: 5 }, { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 26 }, { wch: 8 }, { wch: 13 }, { wch: 18 }, { wch: 12 }, { wch: 14 }, { wch: 14 }];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Invoices');
+  XLSX.utils.book_append_sheet(wb, ws, 'Orders & GST');
   const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-  save2(bytes, out.baseName + '_invoice_list.xlsx',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  saveBlob(bytes, out.baseName + '_orders_GST.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 });
 
 $('dlCsv').addEventListener('click', () => {
   if (!out || !listData.length) return;
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-  const csv = '\uFEFF' + [HEAD].concat(listRows()).map(r => r.map(q).join(',')).join('\r\n');
-  save2(csv, out.baseName + '_invoice_list.csv', 'text/csv;charset=utf-8');
+  const csv = '\uFEFF' + [INV_HEAD, ...invRows()].map(r => r.map(q).join(',')).join('\r\n');
+  saveBlob(csv, out.baseName + '_orders_GST.csv', 'text/csv;charset=utf-8');
 });
 
-function save2(data, name, type) {
-  const url = URL.createObjectURL(new Blob([data], { type }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
+const PICK_HEAD = ['#', 'SKU / ASIN', 'Product Description', 'Total Qty', 'Order Count'];
+$('dlPickXlsx').addEventListener('click', () => {
+  if (!out || !pickData.length) return;
+  const rows = pickData.map(r => [r.n, r.sku, r.title, r.qty, r.orders]);
+  const ws = XLSX.utils.aoa_to_sheet([PICK_HEAD, ...rows]);
+  ws['!cols'] = [{ wch: 5 }, { wch: 24 }, { wch: 45 }, { wch: 12 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Pick List');
+  const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  saveBlob(bytes, out.baseName + '_pick_list.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+});
+
+$('prPick').addEventListener('click', () => {
+  if (!pickData.length) return;
+  const win = window.open('', '_blank', 'width=820,height=620');
+  const rowsHtml = pickData.map(r =>
+    `<tr><td>${r.n}</td><td><strong>${esc(r.sku)}</strong></td><td>${esc(r.title)}</td><td style="text-align:right"><strong>${r.qty}</strong></td><td style="text-align:center">&#9744;</td></tr>`
+  ).join('');
+  win.document.write(`
+    <html><head><title>Warehouse Pick List</title>
+    <style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;text-align:left;font-size:13px}th{background:#f7f5f0}</style>
+    </head><body>
+    <h2>Warehouse Pick List &mdash; ${esc(out.baseName)}</h2>
+    <p>Total Orders: ${listData.length} | Total Units: ${pickData.reduce((a, b) => a + b.qty, 0)}</p>
+    <table><thead><tr><th>#</th><th>SKU / ASIN</th><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:center">Picked</th></tr></thead>
+    <tbody>${rowsHtml}</tbody></table>
+    <script>window.onload=()=>{window.print();}<\/script>
+    </body></html>
+  `);
+  win.document.close();
+});
 </script>
 </body>
 </html>
