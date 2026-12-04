@@ -259,24 +259,23 @@
   }
   .section-desc{color:var(--ink-muted);font-size:13.5px;margin:4px 0 0}
 
-  /* Active Progress Stage (shown while uploading/processing) */
+  /* Active Progress Strip (shown while uploading/processing, disappears when done) */
   #progressStage{
     display:none;
-    background:var(--bg-elevated);
+    background:var(--bg-subtle);
     border:1px solid var(--border-subtle);
-    border-radius:18px;
-    padding:32px 28px;
-    margin-bottom:22px;
-    box-shadow:var(--shadow-md);
+    border-radius:14px;
+    padding:18px 20px;
+    margin-bottom:18px;
   }
-  .progress-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .progress-pct{font-size:20px;font-weight:800;color:var(--terracotta);font-variant-numeric:tabular-nums}
-  .progress-track{height:10px;background:var(--bg-muted);border-radius:99px;overflow:hidden}
+  .progress-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .progress-pct{font-size:16px;font-weight:800;color:var(--terracotta);font-variant-numeric:tabular-nums}
+  .progress-track{height:8px;background:var(--bg-muted);border-radius:99px;overflow:hidden}
   .progress-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--terracotta),var(--gold),var(--forest));transition:width .16s ease}
-  #status{margin:12px 0 0;color:var(--ink-secondary);font-weight:700;font-size:13.5px}
+  #status{margin:8px 0 0;color:var(--ink-secondary);font-weight:700;font-size:13px}
 
   /* Refined Dropzone */
-  #drop{
+  #dropZoneArea{
     border:1.5px dashed var(--border-strong);
     border-radius:16px;
     background:var(--bg-subtle);
@@ -286,7 +285,7 @@
     transition:all .22s cubic-bezier(.16,1,.3,1);
     position:relative;
   }
-  #drop:hover,#drop.over,#drop:focus-visible{
+  #dropZoneArea:hover,#dropZoneArea.over,#dropZoneArea:focus-visible{
     background:var(--terracotta-soft);
     border-color:var(--terracotta);
     transform:translateY(-2px);
@@ -303,8 +302,8 @@
     display:grid;place-items:center;
     box-shadow:var(--shadow-xs);
   }
-  #drop strong{display:block;font-size:16px;font-weight:700;color:var(--ink-primary);margin-bottom:4px}
-  #drop span{color:var(--ink-muted);font-size:13px}
+  #dropZoneArea strong{display:block;font-size:16px;font-weight:700;color:var(--ink-primary);margin-bottom:4px}
+  #dropZoneArea span{color:var(--ink-muted);font-size:13px}
   .btn-browse{
     display:inline-flex;align-items:center;gap:8px;
     margin-top:14px;
@@ -317,12 +316,12 @@
     box-shadow:0 4px 12px rgba(24,22,21,.16);
     transition:transform .15s, background .15s;
   }
-  #drop:hover .btn-browse{background:var(--terracotta);transform:translateY(-1px)}
+  #dropZoneArea:hover .btn-browse{background:var(--terracotta);transform:translateY(-1px)}
   #file{display:none}
 
-  /* Configuration Grid */
+  /* Configuration Grid (Always visible in working view) */
   .settings-grid{
-    margin-top:20px;
+    margin-top:18px;
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
     gap:14px;
@@ -634,44 +633,44 @@
 
 <!-- MAIN APPLICATION -->
 <main id="appMain">
-  <!-- PROGRESS STAGE: Appears immediately on PDF upload, disappears when complete -->
-  <section id="progressStage" aria-live="polite">
-    <div class="progress-header">
-      <div>
-        <span class="eyebrow">Processing Batch</span>
-        <strong style="font-size:17px;font-weight:800">Extracting Labels, Invoices &amp; Order Data…</strong>
-      </div>
-      <span class="progress-pct" id="progressPctText">0%</span>
-    </div>
-    <div class="progress-track" id="bar"><i id="barfill"></i></div>
-    <div id="status" role="status">Preparing files…</div>
-  </section>
-
-  <!-- UPLOAD & SETTINGS PANEL: Disappears once PDF is uploaded & processed -->
-  <section class="surface-card" id="uploadSection">
+  <section class="surface-card">
     <div class="section-head">
       <div>
-        <span class="eyebrow">Step 01 — Batch Ingestion</span>
-        <h2 class="section-title">Upload Marketplace Order PDFs</h2>
-        <p class="section-desc">Combine single or multiple Amazon label + invoice files. Your workspace preferences stay saved automatically.</p>
+        <span class="eyebrow">Step 01 — Batch Ingestion &amp; Working Options</span>
+        <h2 class="section-title">Marketplace Order PDFs &amp; Label Controls</h2>
+        <p class="section-desc">Combine single or multiple Amazon label + invoice files. Your working options stay visible and saved automatically.</p>
       </div>
     </div>
 
-    <div id="drop" tabindex="0" role="button" aria-label="Choose PDF files">
-      <div class="upload-emblem" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
+    <!-- ONLY THIS UPLOAD DROPZONE HIDES AFTER FILE UPLOAD -->
+    <div id="dropZoneArea">
+      <div id="drop" tabindex="0" role="button" aria-label="Choose PDF files">
+        <div class="upload-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <strong>Drop your marketplace PDF batch here</strong>
+        <span>Supports multi-file batch merging &bull; Zero server uploads</span><br>
+        <span class="btn-browse">Select PDF File(s)</span>
       </div>
-      <strong>Drop your marketplace PDF batch here</strong>
-      <span>Supports multi-file batch merging &bull; Zero server uploads</span><br>
-      <span class="btn-browse">Select PDF File(s)</span>
+      <input type="file" id="file" accept="application/pdf,.pdf" multiple>
     </div>
-    <input type="file" id="file" accept="application/pdf,.pdf" multiple>
 
-    <div class="settings-grid">
+    <!-- PROGRESS INDICATOR (shown while processing, hidden once done) -->
+    <div id="progressStage" aria-live="polite">
+      <div class="progress-header">
+        <strong style="font-size:14px;font-weight:800">Processing PDF Batch…</strong>
+        <span class="progress-pct" id="progressPctText">0%</span>
+      </div>
+      <div class="progress-track" id="bar"><i id="barfill"></i></div>
+      <div id="status" role="status">Preparing files…</div>
+    </div>
+
+    <!-- WORKING OPTIONS: NEVER HIDDEN AFTER UPLOAD -->
+    <div class="settings-grid" id="workingOptionsGrid">
       <div class="setting-tile">
         <label><input type="checkbox" id="optMerge" checked> Compress spillover invoices onto 1 page</label>
         <label><input type="checkbox" id="optCrop4x6"> Auto-crop labels to 4&times;6&Prime; thermal format</label>
@@ -698,7 +697,7 @@
     </div>
   </section>
 
-  <!-- WORKING OPTIONS & RESULTS: Comes up front once progress completes -->
+  <!-- RESULTS & DATA WORKSPACE -->
   <section id="result">
     <div class="deliverables">
       <div class="deliv-card labels">
@@ -1035,7 +1034,7 @@ $('btnLogout').addEventListener('click', () => {
   hasUnsavedBatch = false;
   $('result').style.display = 'none';
   $('progressStage').style.display = 'none';
-  $('uploadSection').style.display = 'block';
+  $('dropZoneArea').style.display = 'block';
   setLoggedInState(null);
 });
 
@@ -1223,9 +1222,9 @@ function savePrefs() {
   } catch (_) {}
 }
 
-// Reset Batch restores upload panel cleanly
+// Reset Batch restores upload dropzone while keeping working options visible
 $('btnClearSession').addEventListener('click', () => {
-  if (hasUnsavedBatch && !confirm('Clear the active batch and return to the upload screen? Your saved preferences will remain intact.')) return;
+  if (hasUnsavedBatch && !confirm('Clear the active batch and show the upload view again? Your saved preferences will remain intact.')) return;
   hasUnsavedBatch = false;
   out = null;
   listData = [];
@@ -1235,7 +1234,7 @@ $('btnClearSession').addEventListener('click', () => {
   fileInput.value = '';
   $('result').style.display = 'none';
   $('progressStage').style.display = 'none';
-  $('uploadSection').style.display = 'block';
+  $('dropZoneArea').style.display = 'block';
 });
 
 drop.addEventListener('click', () => fileInput.click());
@@ -1430,8 +1429,8 @@ async function handleFiles(files) {
   $('previewGrid').innerHTML = '';
   $('result').style.display = 'none';
 
-  // Hide upload panel immediately and show progress indicator
-  $('uploadSection').style.display = 'none';
+  // Hide ONLY the upload view while keeping working options visible
+  $('dropZoneArea').style.display = 'none';
   $('progressStage').style.display = 'block';
   setProgress('Starting PDF upload & analysis…', 4);
 
@@ -1626,13 +1625,13 @@ async function handleFiles(files) {
     setProgress('Complete!', 100);
     render(allLabelPairs.length, sortedInvoices, invDoc.getPageCount(), mergedCount, keptSplit, crop4x6, sortMode, files.length, pairs);
 
-    // Hide progress indicator once done and bring working options up front
+    // Hide progress indicator once done while keeping upload view hidden and working options visible
     $('progressStage').style.display = 'none';
     $('result').style.display = 'block';
   } catch (err) {
     console.error(err);
     $('progressStage').style.display = 'none';
-    $('uploadSection').style.display = 'block';
+    $('dropZoneArea').style.display = 'block';
     alert('Unable to read PDF(s): ' + (err && err.message ? err.message : err) + '. Verify files are unprotected.');
   }
 }
